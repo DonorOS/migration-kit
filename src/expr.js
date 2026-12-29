@@ -60,6 +60,7 @@ export class ManifestError extends Error {
  * @property {Map<string, unknown>} cache Kept between the passes of a build, for lookups.
  * @property {(() => void)[]} resets Called before each pass, to start counting again.
  * @property {string[]} [defining] The named expressions being compiled, to catch one that names itself.
+ * @property {(path: string, says: string) => void} [assume] Notes something the mapping takes to be so, which a person should have been asked.
  */
 
 /** @typedef {(row: Row) => string} Compiled */
@@ -240,6 +241,7 @@ export function compile(expression, scope, path) {
         }
 
         const what = `${e.if_valid}: ${describe(e.from)}`;
+        scope.assume?.(path, `Leaves ${describe(e.from)} blank on a row where it cannot be read as ${e.if_valid === 'date' ? 'a date' : e.if_valid === 'email' ? 'an email address' : 'an amount'}.`);
 
         return (row) => {
             const value = from(row);
@@ -393,6 +395,7 @@ function mapped(e, scope, path) {
 
     const fallback = typeof otherwise === 'object' ? compile(otherwise, scope, `${path}.else`) : null;
     const what = `not in the list: ${describe(e.map)}`;
+    scope.assume?.(path, `Reads the words under ${describe(e.map)} as others: ${Object.entries(e.to).slice(0, 8).map(([from, to]) => `"${from}" as "${to}"`).join(', ')}${Object.keys(e.to).length > 8 ? ', and more' : ''}.`);
 
     return (row) => {
         const value = from(row);

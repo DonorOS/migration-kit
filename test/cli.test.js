@@ -57,7 +57,14 @@ test('a migration from first file to report, with approval a person\'s to give',
     assert.equal(checked.code, 0);
     assert.match(checked.out, /net \$6,150\.00/);
     assert.match(checked.out, /Nothing holds the build back/);
+    assert.match(checked.out, /its amounts come to \$7,560\.00: .* The money ties: nothing is unexplained\./);
+    assert.match(checked.out, /1 row, \$40\.00 \[gift_date\.unreadable\]/);
+    // Every assumption the example's mapping makes is settled by one of its decisions.
+    assert.doesNotMatch(checked.out, /no decision records that anyone was asked/);
     assert.deepEqual(readdirSync(join(records, 'ready')), []);
+    // A person can see which rows a trial set aside before they approve. The rows stay with the records.
+    assert.deepEqual(readdirSync(join(records, 'set-aside')), ['constituents.csv', 'gifts.csv']);
+    assert.match(readFileSync(join(records, 'set-aside/gifts.csv'), 'utf8'), /not a date that can be read/);
 
     // No file is written before a person approves, and no command run without a terminal can approve.
     assert.match(kit(desk, 'build').err, /has not been approved/);
@@ -100,6 +107,34 @@ test('a migration from first file to report, with approval a person\'s to give',
     assert.equal(kit(desk, 'build').code, 0);
     writeFileSync(join(records, 'exports/funds.csv'), `${readFileSync(join(records, 'exports/funds.csv'), 'utf8')}NEW,New Fund,4400,No,Active\n`);
     assert.match(kit(desk, 'build').err, /have changed since they were approved/);
+});
+
+test('the fields command gives the words each kind of field reads, and the longest value each takes', (t) => {
+    const home = mkdtempSync(join(tmpdir(), 'kit-'));
+    t.after(() => rmSync(home, { recursive: true }));
+
+    const { out } = kit(home, 'fields');
+
+    assert.match(out, /first_name\s+First name\s+100\n/);
+    assert.match(out, /\[boolean\]\s+yes: yes, y, true/);
+    assert.match(out, /\[constituent type\]\s+a person: individual.*an organization: organization/);
+    assert.match(out, /"ach" is any payment through the bank/);
+});
+
+test('the rules an AI is given keep it from approving however the kit is started', (t) => {
+    const home = mkdtempSync(join(tmpdir(), 'kit-'));
+    t.after(() => rmSync(home, { recursive: true }));
+    kit(home, 'init', 'move');
+
+    const denied = JSON.parse(readFileSync(join(home, 'move/.claude/settings.json'), 'utf8')).permissions.deny;
+    const matches = (/** @type {string} */ command) =>
+        denied.some((/** @type {string} */ rule) => rule.startsWith('Bash(') && new RegExp(`^${rule.slice(5, -1).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*')}$`).test(command));
+
+    for (const command of ['donoros-migrate approve', '/home/someone/bin/donoros-migrate approve', 'node /opt/kit/bin/donoros-migrate.js approve', 'npx github:DonorOS/migration-kit approve', 'npx @donoros/migration-kit approve --yes']) {
+        assert.ok(matches(command), command);
+    }
+
+    assert.ok(!matches('donoros-migrate check'));
 });
 
 test('a manifest has the same fingerprint however it is laid out', () => {

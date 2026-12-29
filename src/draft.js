@@ -38,6 +38,13 @@ export function draftManifest(profile, paths) {
         /** @type {Record<string, string>} */
         const fields = {};
 
+        // Every column of dates says which way round the file writes them, whether or not its header was recognized.
+        for (const column of file.columns) {
+            dayFirst += column.dates?.day_must_be_first ?? 0;
+            monthFirst += column.dates?.month_must_be_first ?? 0;
+            hasDates ||= column.dates !== undefined;
+        }
+
         for (const column of file.columns) {
             const field = column.suggests[likely.kind];
 
@@ -49,8 +56,6 @@ export function draftManifest(profile, paths) {
 
             if (fieldType(likely.kind, field) === 'date' && column.dates) {
                 hasDates = true;
-                dayFirst += column.dates.day_must_be_first;
-                monthFirst += column.dates.month_must_be_first;
             }
 
             if (field === 'amount' && column.amounts) {
@@ -60,7 +65,7 @@ export function draftManifest(profile, paths) {
                 if (column.amounts.negative > 0 && !file.columns.some((other) => other.suggests.gifts === 'refund_of_legacy_gift_id')) {
                     decisions.push({
                         id: `negative-amounts-${name}`,
-                        question: `${column.amounts.negative} rows of ${file.name} have a negative amount, and no column says which gift each one refunds. What are they?`,
+                        question: `${column.amounts.negative} rows of ${file.name} have a negative amount, and no header was recognized as naming the gift each one refunds. What are they?`,
                         evidence: `"${column.header}" holds ${column.amounts.negative} negative amounts among ${column.filled}.`,
                         options: [
                             { key: 'refunds', label: 'Refunds. Another column, or the person who kept the file, can say which gift each refunds.' },
@@ -90,7 +95,7 @@ export function draftManifest(profile, paths) {
             decisions.push({
                 id: `no-ids-${name}`,
                 question: `${file.name} has no column of IDs. An ID is what lets an import be run twice without bringing a record in twice. What should each record's ID be made from?`,
-                evidence: 'No header of the file is one DonorOS takes for a legacy ID.',
+                evidence: 'No header of the file is one DonorOS takes for a legacy ID. A column may still hold one under another name: look for a column where each row has a value of its own.',
                 options: [
                     { key: 'derive', label: 'From the row\'s own values, so that the same values always make the same ID.' },
                     { key: 'add-column', label: 'I will add an ID column to the file and profile it again.' },

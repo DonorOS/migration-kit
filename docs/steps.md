@@ -37,7 +37,7 @@ The mapping is one file, `manifest.json`. Choose how to write it:
 donoros-migrate check
 ```
 
-Nothing is written. The kit reads every row and says what would be written, what would be set aside and why, what is left out by a rule, and whether the money ties. Change the mapping and check again, as often as it takes.
+No file to import is written. The kit reads every row and says what would be written, what would be set aside and why, what is left out by a rule, whether the money ties, and what the mapping takes to be so that no decision records. The rows it sets aside are written to `set-aside` in your records folder, with the reason beside each, so that you can look at them before you approve anything. Change the mapping and check again, as often as it takes.
 
 ## 6. Answer the decisions
 

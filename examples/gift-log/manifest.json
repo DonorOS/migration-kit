@@ -130,7 +130,8 @@
                 { "key": "split", "label": "Two people in one household. The gift is the first person's, and the second has no email address of their own." },
                 { "key": "set-aside", "label": "Set the row aside, to be split by hand." }
             ],
-            "choice": "split"
+            "choice": "split",
+            "covers": ["outputs[1].each"]
         },
         {
             "id": "organizations",
@@ -150,7 +151,8 @@
                 { "key": "one-record", "label": "One organization record named \"Anonymous donors\", with each such gift marked anonymous." },
                 { "key": "leave-out", "label": "Leave these gifts out." }
             ],
-            "choice": "one-record"
+            "choice": "one-record",
+            "covers": ["outputs[1].each[0].fields.organization_name"]
         },
         {
             "id": "returned-check",
@@ -160,7 +162,8 @@
                 { "key": "refund", "label": "Yes: a refund of the gift with the same donor and check number." },
                 { "key": "leave-out", "label": "Leave it out, and enter it by hand." }
             ],
-            "choice": "refund"
+            "choice": "refund",
+            "covers": ["outputs[2].fields.refund_of_legacy_gift_id"]
         },
         {
             "id": "bad-email",
@@ -170,7 +173,8 @@
                 { "key": "blank", "label": "Yes: leave the address blank, and count how many were left so." },
                 { "key": "set-aside", "label": "No: set those rows aside to correct by hand." }
             ],
-            "choice": "blank"
+            "choice": "blank",
+            "covers": ["outputs[1].fields.email"]
         },
         {
             "id": "acknowledged",
@@ -180,7 +184,30 @@
                 { "key": "yes", "label": "Yes. Mark every gift as already acknowledged, so that DonorOS asks for no receipt." },
                 { "key": "no", "label": "No. Leave them for DonorOS to receipt." }
             ],
-            "choice": "yes"
+            "choice": "yes",
+            "covers": ["outputs[3].fields.acknowledged"]
+        },
+        {
+            "id": "total-row",
+            "question": "The last row of the log adds the others up and has no date. Leave it out?",
+            "evidence": "One row has no date, and its amount is the total of the rows above it.",
+            "options": [
+                { "key": "leave-out", "label": "Yes. It is the spreadsheet's own total and not a gift." },
+                { "key": "keep", "label": "No. It is a gift whose date was never entered." }
+            ],
+            "choice": "leave-out",
+            "covers": ["inputs.log.leave_out[0]"]
+        },
+        {
+            "id": "online",
+            "question": "Some gifts are logged as paid \"Online\". DonorOS asks how a gift was paid: by card, through the bank, or another way. Which were these?",
+            "evidence": "Paid By is \"Online\" on some rows. The log does not say whether a card or a bank account was used.",
+            "options": [
+                { "key": "other", "label": "Record them as \"other\": the giving page took both, and the log does not say which." },
+                { "key": "card", "label": "They were all paid by card." }
+            ],
+            "choice": "other",
+            "covers": ["outputs[3].fields.payment_method"]
         }
     ]
 }

@@ -20,7 +20,7 @@ A manifest holds no donor's details. It names columns, lists the words of a list
 
 ## The promise a manifest keeps
 
-The kit writes no file until both of these hold, and `check` says which does not:
+The kit writes no file to import until both of these hold, and `check` says which does not:
 
 - **Every row is accounted for.** Each row of each input is taken up by at least one output or left out by a rule that gives its reason. A row an output takes up is then written or set aside with the reason.
 - **Every column is accounted for.** Each column of each input is read by the mapping or listed under `unused` with the reason it is left behind. A column of card, bank, or government-ID details is never carried, needs no entry, and cannot be read.
@@ -213,13 +213,50 @@ A decision is a choice the mapping rests on that the files cannot settle: which 
         { "key": "stop", "label": "Stop: we need pledges, and will keep them elsewhere first." }
     ],
     "choice": null,
-    "why": ""
+    "why": "",
+    "covers": ["inputs.gifts.leave_out[0]"]
 }
 ```
 
 `choice` is `null` until a person has answered. An open decision holds the build back. Whoever writes the manifest records the question and never answers it for the organization: the answer is the organization's, and `donoros-migrate approve` shows every answer to the person who signs.
 
 Raise a decision whenever the mapping assumes something. An assumption nobody was asked about is the fault this file exists to prevent.
+
+The kit knows the places where a mapping most often takes something to be so:
+
+- a rule that leaves rows out;
+- a `map`, which reads a file's words as others;
+- an `if_valid`, which leaves a value blank;
+- an `each` that writes more than one record from a row;
+- an output that takes rows for refunds;
+- a date or a yes-or-no given to every row as a fixed value.
+
+`covers` names the places a decision settles, each by its path in the manifest: `inputs.gifts.leave_out[0]`, `outputs[2].each`, `outputs[3].fields.payment_method`, `define.method`. A path also covers what follows it after a dot, so `outputs[2]` covers the whole output and `inputs.gifts` every rule of that input. `donoros-migrate check` lists each such place that no decision covers, with its path, and `donoros-migrate approve` shows the same list to the person who signs. The list does not hold the build back: a person who writes their own mapping has already decided. A mapping written for someone else should leave it empty.
+
+## What a trial run tells you
+
+`donoros-migrate check` reads every row and writes no file to import. It prints:
+
+- for each input, the rows read, taken up, and left out by each rule, and for an input with `amount`, what its amounts come to and whether the money ties;
+- for each output, the rows written and set aside, with each reason, its rows, and for gifts its money;
+- how many gifts are made of rows that share an ID, and whether any names one fund twice, which is also what a gift entered twice looks like;
+- what the mapping takes to be so that no decision covers;
+- what holds the build back.
+
+It also writes the rows it set aside, with the reason beside each, to `set-aside` in the records folder, so that a person can look at them before approving.
+
+It ends with status 0 when the manifest could be read, whatever it found, and with status 1 when the manifest itself is at fault.
+
+Details that are easy to miss:
+
+- A row left out by a rule is left out of every output, a `distinct` one included. A row that two rules would leave out is counted under the first.
+- A fixed date, such as `{ "value": "31/12/2024" }`, is read in the order `settings.date_order` gives, as a date in a column is.
+- In `each`, a later record starts from the output's `fields`. A field it does not name keeps the output's expression: give it `{ "value": "" }` to leave it blank.
+- A refund is checked against the gifts being written: one whose gift is missing or set aside is set aside with it.
+- A gift with no `fund` takes the fund the person chooses for the import, or the organization's default fund. One with no `payment_method` takes the method chosen for the import, or "other".
+- `acknowledged` left blank means the gift still waits for a receipt in DonorOS. Gifts that were thanked from the old system should say yes.
+- `household_key` may be blank: a person with none gets a household of their own, and an organization never has one.
+- A gift names its `campaign` by the campaign's name, or by its ID under `campaign_legacy_id`.
 
 ## Approval
 

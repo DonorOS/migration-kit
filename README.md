@@ -34,7 +34,7 @@ Save each export as CSV in `our-move-records/exports`, then:
 ```sh
 donoros-migrate profile      # describe the files
 donoros-migrate draft        # a first mapping, from the headers
-donoros-migrate check        # try it: every row counted, nothing written
+donoros-migrate check        # try it: every row counted, no file to import written
 donoros-migrate decisions    # the choices that are yours
 donoros-migrate approve      # your name against the mapping and the files
 donoros-migrate build        # the files for DonorOS, and the report

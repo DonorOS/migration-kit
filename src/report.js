@@ -14,6 +14,9 @@ import { formatMoney } from './values.js';
 
 const number = (/** @type {number} */ value) => value.toLocaleString('en-US');
 
+/** A count with its noun: "1 row", "2 rows". */
+const count = (/** @type {number} */ value, /** @type {string} */ one, /** @type {string} */ many = `${one}s`) => `${number(value)} ${value === 1 ? one : many}`;
+
 const percent = (/** @type {number} */ part, /** @type {number} */ whole) => (whole === 0 ? '0%' : `${Math.round((part / whole) * 100)}%`);
 
 /**
@@ -41,7 +44,7 @@ export function profileText(profile) {
     ];
 
     for (const file of profile.files) {
-        const likely = file.likely.map((candidate) => `${candidate.kind} (${candidate.matched} columns${candidate.complete ? '' : ', missing a field it needs'})`).join(', ');
+        const likely = file.likely.map((candidate) => `${candidate.kind} (${candidate.matched} columns${candidate.complete ? '' : ', no header for a field it needs'})`).join(', ');
         lines.push('', `## ${file.name}`, '', `${number(file.rows)} rows, ${file.columns.length} columns. Its headers suggest: ${likely || 'no kind of record DonorOS imports'}.`, '');
 
         lines.push(
@@ -49,8 +52,8 @@ export function profileText(profile) {
                 ['Column', 'Filled', 'Different values', 'Looks like', 'Shapes', 'DonorOS field'],
                 file.columns.map((column) => [
                     column.header,
-                    percent(column.filled, file.rows),
-                    column.unique ? 'each row its own' : `${number(column.distinct)}${column.distinct_more ? '+' : ''}`,
+                    column.filled === file.rows || column.filled === 0 ? percent(column.filled, file.rows) : `${number(column.filled)} of ${number(file.rows)}`,
+                    column.unique ? 'each row its own' : `${number(column.distinct)}${column.distinct_more ? '+' : ''}${!column.distinct_more && column.filled > column.distinct && column.distinct / column.filled >= 0.9 ? ` on ${number(column.filled)} rows: nearly each its own` : ''}`,
                     looksLike(column),
                     column.shapes
                         .slice(0, 3)
@@ -218,15 +221,31 @@ export function summaryText(result) {
     const currency = result.settings.currency;
 
     for (const input of result.inputs) {
-        lines.push(`${input.name}: ${number(input.rows)} rows read, ${number(input.taken_up)} taken up, ${number(input.left_out.reduce((/** @type {number} */ rows, /** @type {any} */ rule) => rows + rule.rows, 0))} left out by a rule, ${number(input.unaccounted.rows)} unaccounted for.`);
+        lines.push(`${input.name}: ${count(input.rows, 'row')} read, ${number(input.taken_up)} taken up, ${number(input.left_out.reduce((/** @type {number} */ rows, /** @type {any} */ rule) => rows + rule.rows, 0))} left out by a rule, ${number(input.unaccounted.rows)} unaccounted for.`);
 
         for (const rule of input.left_out) {
-            lines.push(`  left out, ${number(rule.rows)} rows${rule.cents === undefined ? '' : ` (${formatMoney(BigInt(rule.cents), currency)})`}: ${rule.reason}`);
+            lines.push(`  left out, ${count(rule.rows, 'row')}${rule.cents === undefined ? '' : ` (${formatMoney(BigInt(rule.cents), currency)})`}: ${rule.reason}`);
+        }
+
+        if (input.money) {
+            const m = input.money;
+            const cash = (/** @type {string} */ cents) => formatMoney(BigInt(cents), currency);
+            const parts = [`${cash(m.written_cents)} written`, `${cash(m.set_aside_cents)} set aside`, `${cash(m.left_out_cents)} left out`];
+
+            if (m.not_gifts_cents !== '0') {
+                parts.push(`${cash(m.not_gifts_cents)} on rows that are not gifts`);
+            }
+
+            if (m.changed_by_mapping_cents !== '0') {
+                parts.push(`${cash(m.changed_by_mapping_cents)} changed by the mapping`);
+            }
+
+            lines.push(`  its amounts come to ${cash(m.total_cents)}: ${parts.join(', ')}. ${m.unexplained_cents === '0' ? 'The money ties: nothing is unexplained.' : `The money does not tie: ${cash(m.unexplained_cents)} is in no total.`}`);
         }
     }
 
     for (const kind of result.kinds) {
-        lines.push('', `${kind.kind}: ${number(kind.rows_written)} rows to write in ${kind.files.length} ${kind.files.length === 1 ? 'file' : 'files'}.`);
+        lines.push('', `${kind.kind}: ${count(kind.rows_written, 'row')} to write in ${count(kind.files.length, 'file')}.`);
 
         for (const output of kind.outputs) {
             const merged = output.merged > 0 ? `, ${number(output.merged)} merged into a row already written${output.merged_differing > 0 ? ` (${number(output.merged_differing)} of them differ from the row kept)` : ''}` : '';
@@ -234,8 +253,8 @@ export function summaryText(result) {
 
             for (const issue of output.issues) {
                 const values = issue.values.map((/** @type {any} */ item) => `"${item.value}" ×${number(item.rows)}`).join(', ');
-                const others = issue.other_values > 0 ? `${values ? ', and ' : ''}${number(issue.other_values)} other values` : '';
-                lines.push(`    ${number(issue.rows)} rows [${issue.code}]: ${issue.message}${values || others ? ` (${values}${others})` : ''}`);
+                const others = issue.other_values > 0 ? `${values ? ', and ' : ''}${count(issue.other_values, 'other value')}` : '';
+                lines.push(`    ${count(issue.rows, 'row')}${issue.cents === undefined ? '' : `, ${formatMoney(BigInt(issue.cents), currency)}`} [${issue.code}]: ${issue.message}${values || others ? ` (${values}${others})` : ''}`);
             }
         }
     }
@@ -244,13 +263,27 @@ export function summaryText(result) {
         const money = result.money;
         lines.push(
             '',
-            `Money to be written: ${number(money.gifts)} gifts on ${number(money.gift_rows)} rows, ${formatMoney(BigInt(money.gift_cents), currency)}; ${number(money.refund_rows)} refunds, ${formatMoney(BigInt(money.refund_cents), currency)}; net ${formatMoney(BigInt(money.net_cents), currency)}.`,
-            `Set aside: ${number(money.set_aside_rows)} rows, ${formatMoney(BigInt(money.set_aside_cents), currency)}.`,
+            `Money to be written: ${count(money.gifts, 'gift')} on ${count(money.gift_rows, 'row')}, ${formatMoney(BigInt(money.gift_cents), currency)}; ${count(money.refund_rows, 'refund')}, ${formatMoney(BigInt(money.refund_cents), currency)}; net ${formatMoney(BigInt(money.net_cents), currency)}.`,
+            `Set aside: ${count(money.set_aside_rows, 'row')}, ${formatMoney(BigInt(money.set_aside_cents), currency)}.`,
         );
+
+        if (money.split_gifts > 0) {
+            lines.push(
+                `Rows that share a gift's ID are written as one gift, a part for each fund: ${count(money.split_gifts, 'gift')} on ${count(money.split_rows, 'row')}. ${
+                    money.split_same_fund === 0 ? 'None names the same fund on two rows.' : `${count(money.split_same_fund, 'names', 'name')} the same fund on two rows, which is also what a gift entered twice looks like.`
+                }`,
+            );
+        }
     }
 
     for (const blank of result.blanked) {
-        lines.push(`Left blank on purpose, ${number(blank.values)} values: ${blank.what}`);
+        lines.push(`Left blank on purpose, ${count(blank.values, 'value')}: ${blank.what}`);
+    }
+
+    const unasked = (result.assumptions ?? []).filter((/** @type {any} */ assumption) => assumption.decisions.length === 0);
+
+    if (unasked.length > 0) {
+        lines.push('', 'The mapping takes these to be so, and no decision records that anyone was asked:', ...unasked.map((/** @type {any} */ assumption) => `  - ${assumption.says} (${assumption.path})`));
     }
 
     lines.push('', result.holds.length === 0 ? 'Nothing holds the build back.' : 'Before the files can be written:', ...result.holds.map((/** @type {string} */ hold) => `  - ${hold}`));
@@ -396,6 +429,22 @@ export function reportText(result, context) {
         lines.push('The mapping records no decisions.');
     } else {
         lines.push(table(['Question', 'Answer'], decisions.map((/** @type {any} */ decision) => [decision.question, answer(decision)])));
+    }
+
+    const assumptions = result.assumptions ?? [];
+
+    if (assumptions.length > 0) {
+        const asked = new Map(decisions.map((/** @type {any} */ decision) => [decision.id, decision.question]));
+
+        lines.push(
+            '',
+            'What the mapping takes to be so, and the decision that settles each:',
+            '',
+            table(
+                ['The mapping', 'Settled by'],
+                assumptions.map((/** @type {any} */ assumption) => [assumption.says, assumption.decisions.map((/** @type {string} */ id) => asked.get(id) ?? id).join(' ') || 'No decision recorded. The person who approved saw this line.']),
+            ),
+        );
     }
 
     lines.push(

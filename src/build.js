@@ -10,11 +10,11 @@
  */
 
 import { csvLine } from './csv.js';
-import { compile, compileCondition, ManifestError, RowIssue } from './expr.js';
+import { compile, compileCondition, describe, ManifestError, RowIssue } from './expr.js';
 import { neverCarried } from './profile.js';
 import { judge, normalize } from './rules.js';
 import { Sha256 } from './sha256.js';
-import { fieldKeys, fieldType, KINDS, LEGACY_ID, REQUIRED, spec } from './spec.js';
+import { fieldKeys, fieldLabel, fieldType, KINDS, LEGACY_ID, REQUIRED, spec } from './spec.js';
 import { key, money } from './values.js';
 
 /** Bytes kept free in a file of the most DonorOS takes, for what a count of characters misses. */
@@ -138,6 +138,9 @@ export function prepare(manifest, tables, options = {}) {
         fail('inputs', 'Name at least one file to read.');
     }
 
+    /** What the mapping takes to be so, by where in the manifest it does. A person should have been asked each. */
+    /** @type {Map<string, string>} */
+    const assumed = new Map();
     const scope = (/** @type {string} */ name) => {
         const input = inputs.get(name);
 
@@ -148,6 +151,7 @@ export function prepare(manifest, tables, options = {}) {
             used: input.used,
             table: (/** @type {string} */ other) => inputs.get(other)?.table ?? null,
             blanked: (/** @type {string} */ what) => blanked.set(`${name}: ${what}`, (blanked.get(`${name}: ${what}`) ?? 0) + 1),
+            assume: (/** @type {string} */ path, /** @type {string} */ says) => void assumed.set(path, says),
             settings,
             cache,
             resets,
@@ -165,6 +169,7 @@ export function prepare(manifest, tables, options = {}) {
             }
 
             attempt(() => input.leaveOut.push({ test: compileCondition(rule.when, scope(name), `${path}.when`), reason: String(rule.reason) }));
+            assumed.set(path, `Leaves rows of ${name} out: ${String(rule?.reason ?? '').trim()}`);
         });
 
         if (stated.amount !== undefined) {
@@ -206,6 +211,10 @@ export function prepare(manifest, tables, options = {}) {
         const variants = Array.isArray(output.each) && output.each.length > 0 ? output.each : [{}];
         const compiled = { index, kind, name: output.name ?? `${kind} from ${output.from}`, input: output.from, where: null, variants: [], distinct: null, primary: true };
 
+        if (variants.length > 1) {
+            assumed.set(`${path}.each`, `Writes more than one record of ${kind} from a row of ${output.from}, as for two people kept in one row.`);
+        }
+
         if (output.where !== undefined) {
             attempt(() => {
                 compiled.where = /** @type {any} */ (compileCondition(output.where, inScope, `${path}.where`));
@@ -234,7 +243,17 @@ export function prepare(manifest, tables, options = {}) {
                     fail('settings.date_order', 'Say which comes first in the dates of these files: "mdy" for the month, or "dmy" for the day.');
                 }
 
-                attempt(() => made.fields.push([field, compile(expression, inScope, `${at}.fields.${field}`)]));
+                // A field every record of the output shares is one place in the manifest, whichever record reads it.
+                const where = `${field in (variant.fields ?? {}) ? at : path}.fields.${field}`;
+                attempt(() => made.fields.push([field, compile(expression, inScope, where)]));
+
+                if (field === 'refund_of_legacy_gift_id') {
+                    assumed.set(where, `Takes rows of ${output.from} for refunds, each of the gift that ${describe(expression)} names.`);
+                }
+
+                if (expression !== null && typeof expression === 'object' && 'value' in expression && String(/** @type {any} */ (expression).value) !== '' && ['date', 'boolean'].includes(fieldType(kind, field))) {
+                    assumed.set(where, `Gives every record of ${compiled.name} the same value for "${fieldLabel(kind, field)}": "${String(/** @type {any} */ (expression).value)}".`);
+                }
             }
 
             /** @type {any[]} */ (compiled.variants).push(made);
@@ -297,13 +316,23 @@ export function prepare(manifest, tables, options = {}) {
         if (decision?.choice != null && !options.some((/** @type {any} */ option) => option?.key === decision.choice)) {
             fail(`${path}.choice`, 'The choice is not one of the options.');
         }
+
+        if (decision?.covers !== undefined && (!Array.isArray(decision.covers) || decision.covers.some((/** @type {unknown} */ at) => typeof at !== 'string' || at === ''))) {
+            fail(`${path}.covers`, 'Give the places in the manifest this decision settles, as a list such as ["inputs.gifts.leave_out[0]"].');
+        }
     });
 
     if (problems.length > 0) {
         throw new ManifestProblems(problems);
     }
 
-    return { manifest, settings, inputs, outputs, blanked, resets, cache, decisions };
+    const assumptions = [...assumed].map(([path, says]) => ({
+        path,
+        says,
+        decisions: decisions.filter((/** @type {any} */ decision) => (decision.covers ?? []).some((/** @type {string} */ at) => path === at || path.startsWith(`${at}.`))).map((/** @type {any} */ decision) => decision.id),
+    }));
+
+    return { manifest, settings, inputs, outputs, blanked, resets, cache, decisions, assumptions };
 }
 
 /**
@@ -416,7 +445,7 @@ function pass(plan, found, accounts, options) {
         fundNames: new Set(),
         fundLabels: new Map(),
         campaignNames: new Map(),
-        groups: /** @type {Map<string, { rows: number, donor: string, date: string, method: string, agree: boolean, bad: boolean }>} */ (new Map()),
+        groups: /** @type {Map<string, { rows: number, donor: string, date: string, method: string, agree: boolean, bad: boolean, funds: Set<string>, sameFund: boolean }>} */ (new Map()),
     };
     /** Earlier kinds are complete in this reading by the time a later kind asks. Rows of the same kind ask the first reading. */
     const sets = found ?? now;
@@ -515,11 +544,14 @@ function pass(plan, found, accounts, options) {
                     if (kind === 'gifts' && !isRefund && id !== '') {
                         const donor = `${fields.constituent_legacy_id ?? ''}\u001f${fields.email ?? ''}`;
                         const group = now.groups.get(id);
+                        const fund = key(`${fields.fund_legacy_id ?? ''}\u001f${fields.fund ?? ''}`);
 
                         if (group === undefined) {
-                            now.groups.set(id, { rows: 1, donor, date: fields.gift_date ?? '', method: fields.payment_method ?? '', agree: true, bad: issues.length > 0 });
+                            now.groups.set(id, { rows: 1, donor, date: fields.gift_date ?? '', method: fields.payment_method ?? '', agree: true, bad: issues.length > 0, funds: new Set([fund]), sameFund: false });
                         } else {
                             group.rows++;
+                            group.sameFund ||= group.funds.has(fund);
+                            group.funds.add(fund);
                             group.agree &&= group.donor === donor && group.date === (fields.gift_date ?? '') && group.method === (fields.payment_method ?? '');
                             group.bad ||= issues.length > 0;
                         }
@@ -574,8 +606,9 @@ function pass(plan, found, accounts, options) {
                         }
 
                         for (const issue of issues) {
-                            const counted = tally.issues.get(issue.code) ?? { code: issue.code, message: issue.message, rows: 0, values: new Map() };
+                            const counted = tally.issues.get(issue.code) ?? { code: issue.code, message: issue.message, rows: 0, cents: 0n, values: new Map() };
                             counted.rows++;
+                            counted.cents += kind === 'gifts' ? cents : 0n;
 
                             if (issue.value !== undefined) {
                                 counted.values.set(issue.value, (counted.values.get(issue.value) ?? 0) + 1);
@@ -652,6 +685,7 @@ function pass(plan, found, accounts, options) {
                             code: issue.code,
                             message: issue.message,
                             rows: issue.rows,
+                            ...(kind === 'gifts' ? { cents: String(issue.cents) } : {}),
                             values: values.slice(0, 40).map(([value, rows]) => ({ value, rows })),
                             other_values: issue.values.size - Math.min(values.length, 40),
                         };
@@ -679,7 +713,12 @@ function pass(plan, found, accounts, options) {
         return { ...now, result: /** @type {any} */ (null) };
     }
 
-    return { ...now, result: summarize(plan, /** @type {Map<string, any>} */ (accounts), kinds, totals, [...rejects.keys()]) };
+    const split = [...sets.groups.values()].filter((group) => group.rows > 1);
+
+    return {
+        ...now,
+        result: summarize(plan, /** @type {Map<string, any>} */ (accounts), kinds, { ...totals, split: { gifts: split.length, rows: split.reduce((rows, group) => rows + group.rows, 0), sameFund: split.filter((group) => group.sameFund).length } }, [...rejects.keys()]),
+    };
 }
 
 /**
@@ -1038,6 +1077,9 @@ function summarize(plan, accounts, kinds, totals, setAsideFiles) {
                       net_cents: String(totals.giftCents + totals.refundCents),
                       set_aside_rows: totals.setAsideRows,
                       set_aside_cents: String(totals.setAsideCents),
+                      split_gifts: totals.split.gifts,
+                      split_rows: totals.split.rows,
+                      split_same_fund: totals.split.sameFund,
                       by_year: sorted(totals.byYear),
                       by_fund: sorted(totals.byFund),
                   },
@@ -1045,6 +1087,7 @@ function summarize(plan, accounts, kinds, totals, setAsideFiles) {
             : {}),
         blanked: [...plan.blanked].map(([what, values]) => ({ what, values })),
         decisions: { total: plan.decisions.length, open },
+        assumptions: plan.assumptions,
         holds,
     };
 }

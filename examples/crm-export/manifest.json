@@ -109,7 +109,8 @@
                 { "key": "payments-only", "label": "Leave the pledges out, and bring each payment in as a gift." },
                 { "key": "stop", "label": "Stop: we need pledges, and will keep them elsewhere first." }
             ],
-            "choice": "payments-only"
+            "choice": "payments-only",
+            "covers": ["inputs.gifts.leave_out[0]"]
         },
         {
             "id": "spouses",
@@ -119,7 +120,8 @@
                 { "key": "second-person", "label": "A record of their own in the same household, with the same last name and address, the ID of the first with -2 after it, and no email address or phone number." },
                 { "key": "leave-out", "label": "Leave spouses out." }
             ],
-            "choice": "second-person"
+            "choice": "second-person",
+            "covers": ["outputs[2].each"]
         },
         {
             "id": "refunds",
@@ -129,7 +131,8 @@
                 { "key": "refund", "label": "Yes: each becomes a negative amount that reverses the gift it names." },
                 { "key": "leave-out", "label": "Leave them out." }
             ],
-            "choice": "refund"
+            "choice": "refund",
+            "covers": ["outputs[3].fields.refund_of_legacy_gift_id"]
         },
         {
             "id": "soft-credits",
@@ -149,7 +152,8 @@
                 { "key": "blank", "label": "Yes: leave the address blank, and count how many were left so." },
                 { "key": "set-aside", "label": "No: set those rows aside to correct by hand." }
             ],
-            "choice": "blank"
+            "choice": "blank",
+            "covers": ["outputs[2].each[0].fields.email"]
         },
         {
             "id": "card-details",

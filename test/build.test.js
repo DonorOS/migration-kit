@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ManifestProblems } from '../src/index.js';
+import { ManifestProblems, summaryText } from '../src/index.js';
 import { giftsManifest, run, table } from './support.js';
 
 const GIFTS = `
@@ -132,6 +132,69 @@ ID,Donor,Date,Amount,Fund
     assert.equal(result.money.gifts, 2);
     assert.equal(result.money.gift_rows, 3);
     assert.equal(result.inputs[0].money.unexplained_cents, '0');
+    // The money behind each reason is given with it.
+    assert.equal(output.issues.find((issue) => issue.code === 'gift.parts_disagree').cents, '2000');
+});
+
+test('a trial run says how many gifts are made of several rows, and when one names a fund twice', () => {
+    const tables = {
+        gifts: table(`
+ID,Donor,Date,Amount,Fund
+7,A,1/5/2024,60.00,General
+7,A,1/5/2024,40.00,Building
+8,B,1/6/2024,25.00,General
+8,B,1/6/2024,25.00,general
+9,C,1/7/2024,30.00,General
+`),
+    };
+    const { result } = run(giftsManifest({ fund: 'Fund' }), tables);
+
+    // Two rows alike in every way are written as one gift of twice the money, which is also what an entry keyed twice looks like.
+    assert.deepEqual([result.money.split_gifts, result.money.split_rows, result.money.split_same_fund], [2, 4, 1]);
+    assert.match(summaryText(result), /2 gifts on 4 rows\. 1 names the same fund on two rows, which is also what a gift entered twice looks like\./);
+});
+
+test('what a mapping takes to be so is listed until a decision covers it', () => {
+    const tables = {
+        gifts: table(`
+ID,Donor,Date,Amount,Type,Paid,Reverses
+1,A,1/5/2024,10.00,Gift,CHQ,
+2,B,1/6/2024,20.00,Pledge,,
+3,A,1/7/2024,-10.00,Gift,CHQ,1
+`),
+    };
+    const manifest = giftsManifest(
+        { payment_method: { map: 'Paid', to: { CHQ: 'check' } }, acknowledged: { value: 'yes' } },
+        { inputs: { gifts: { file: 'gifts.csv', amount: 'Amount', leave_out: [{ when: { col: 'Type', is: 'Pledge' }, reason: 'A pledge is not a gift.' }], unused: { Type: 'Read by a rule only.' } } } },
+    );
+    manifest.outputs[0].where = { col: 'Reverses', blank: true };
+    manifest.outputs.push({ kind: 'gifts', from: 'gifts', where: { col: 'Reverses', blank: false }, fields: { legacy_gift_id: 'ID', constituent_legacy_id: 'Donor', amount: 'Amount', gift_date: 'Date', refund_of_legacy_gift_id: 'Reverses' } });
+
+    const open = run(manifest, tables).result;
+
+    assert.deepEqual(
+        open.assumptions.map((assumption) => assumption.path),
+        ['inputs.gifts.leave_out[0]', 'outputs[0].fields.payment_method', 'outputs[0].fields.acknowledged', 'outputs[1].fields.refund_of_legacy_gift_id'],
+    );
+    assert.ok(open.assumptions.every((assumption) => assumption.decisions.length === 0));
+    assert.match(summaryText(open), /no decision records that anyone was asked:\n  - Leaves rows of gifts out: A pledge is not a gift\. \(inputs\.gifts\.leave_out\[0\]\)/);
+    // It is shown to the person who approves, and does not hold a build back: a person writing their own mapping has decided.
+    assert.deepEqual(open.holds, []);
+
+    const options = [{ key: 'yes', label: 'Yes.' }, { key: 'no', label: 'No.' }];
+    manifest.decisions = [
+        { id: 'pledges', question: 'Leave pledges out?', options, choice: 'yes', covers: ['inputs.gifts'] },
+        { id: 'gifts', question: 'Is CHQ a check, and were these thanked?', options, choice: 'yes', covers: ['outputs[0]'] },
+        { id: 'refunds', question: 'Is a negative amount a refund?', options, choice: 'yes', covers: ['outputs[1].fields.refund_of_legacy_gift_id'] },
+    ];
+
+    const settled = run(manifest, tables).result;
+
+    assert.deepEqual(settled.assumptions.map((assumption) => assumption.decisions), [['pledges'], ['gifts'], ['gifts'], ['refunds']]);
+    assert.doesNotMatch(summaryText(settled), /no decision records/);
+
+    manifest.decisions[0].covers = 'inputs.gifts';
+    assert.throws(() => run(manifest, tables), /decisions\[0\]\.covers/);
 });
 
 test('a gift is split across at most as many rows as DonorOS takes', () => {

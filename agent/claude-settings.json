@@ -3,10 +3,9 @@
         "deny": [
             "Read({{records_rule}}/**)",
             "Edit({{records_rule}}/**)",
-            "Bash(donoros-migrate approve)",
-            "Bash(donoros-migrate approve *)",
-            "Bash(npx donoros-migrate approve)",
-            "Bash(npx donoros-migrate approve *)"
+            "Bash(*donoros-migrate approve*)",
+            "Bash(*donoros-migrate.js approve*)",
+            "Bash(*migration-kit approve*)"
         ]
     }
 }

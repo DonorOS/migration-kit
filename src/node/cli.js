@@ -22,7 +22,7 @@ import { decode, notText, readTable } from '../csv.js';
 import { draftManifest } from '../draft.js';
 import { profileFiles } from '../profile.js';
 import { decisionsText, profileText, reportHtml, reportText, summaryText } from '../report.js';
-import { fieldKeys, fieldLabel, fieldType, KINDS, spec } from '../spec.js';
+import { fieldKeys, fieldLabel, fieldLimit, fieldType, KINDS, spec } from '../spec.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -204,12 +204,35 @@ function draft(args) {
  */
 function check(_args) {
     const desk = findDesk();
-    const { manifest, result } = trial(desk);
+    const { manifest, tables } = trial(desk);
+    const folder = join(desk.records, 'set-aside');
+
+    // The rows a trial sets aside are written beside the records, where they already are, so that a person can look at them before approving.
+    mkdirSync(folder, { recursive: true });
+    readdirSync(folder).filter((file) => file.endsWith('.csv')).forEach((file) => rmSync(join(folder, file)));
+
+    const result = build(manifest, tables, {
+        sink: {
+            open(name) {
+                if (!name.startsWith('set-aside/')) {
+                    return { write: () => {}, close: () => {} };
+                }
+
+                const handle = openSync(join(desk.records, name), 'w');
+
+                return { write: (text) => void writeSync(handle, text), close: () => closeSync(handle) };
+            },
+        },
+    });
 
     writeFileSync(join(desk.path, 'check.md'), `# Trial run\n\n\`\`\`\n${summaryText(result)}\`\`\`\n`);
     writeFileSync(join(desk.path, 'decisions.md'), decisionsText(manifest));
     process.stdout.write(summaryText(result));
-    process.stdout.write(`\nWrote check.md and decisions.md to the desk. Nothing was written to the records.\n`);
+    process.stdout.write(
+        `\nWrote check.md and decisions.md to the desk. ${
+            result.set_aside_rows > 0 ? `The rows set aside are in ${folder}, each with its reason, for a person to look at. No file to import was written.` : 'Nothing was written to the records.'
+        }\n`,
+    );
 }
 
 /**
@@ -237,7 +260,7 @@ async function approve(_args) {
     }
 
     process.stdout.write(`${decisionsText(manifest)}\n${summaryText(result)}\n`);
-    process.stdout.write('Approving says: the answers above are right, and the files may be written as counted.\nThe approval holds for this mapping and these files only. Change either, and it is asked for again.\n\n');
+    process.stdout.write('Approving says: the answers above are right, what the mapping takes to be so is so, and the files may be written as counted.\nThe approval holds for this mapping and these files only. Change either, and it is asked for again.\n\n');
 
     const terminal = createInterface({ input: process.stdin, output: process.stdout });
     const name = (await terminal.question('Type your full name to approve, or press Enter to stop: ')).trim();
@@ -351,13 +374,33 @@ function fields(args) {
 
         for (const field of fieldKeys(kind)) {
             const type = fieldType(kind, field);
-            process.stdout.write(`  ${field.padEnd(28)}${fieldLabel(kind, field)}${type === 'text' || type === 'id' ? '' : `  [${type.replaceAll('_', ' ')}]`}\n`);
+            const limit = fieldLimit(kind, field);
+            process.stdout.write(`  ${field.padEnd(28)}${fieldLabel(kind, field)}${type === 'text' || type === 'id' ? '' : `  [${type.replaceAll('_', ' ')}]`}${limit === null ? '' : `  ${limit}`}\n`);
         }
 
         process.stdout.write('\n');
     }
 
-    process.stdout.write(`Payment methods: ${Object.keys(spec.values.payment_methods).join(', ')}\nKinds of soft credit: ${Object.keys(spec.values.soft_credit_types).join(', ')}\nKinds of contact: call, email, meeting, note\n`);
+    const words = /** @type {Record<string, any>} */ (spec.words);
+
+    process.stdout.write(
+        [
+            'The words a field reads. Capitals, spaces, and punctuation do not matter. A word that is not listed sets the row aside, so turn the file\'s own words into these with {"map": …}.',
+            `  [boolean]           yes: ${words.yes.join(', ')}. no: ${words.no.join(', ')}. Blank is no.`,
+            `  [constituent type]  a person: ${words.individual.join(', ')}. an organization: ${words.organization.join(', ')}.`,
+            `  [payment method]    ${Object.entries(spec.values.payment_methods).map(([word, label]) => `${word} (${label})`).join(', ')}. "ach" is any payment through the bank: a transfer, a standing order, a direct debit.`,
+            `  [soft credit type]  ${Object.keys(spec.values.soft_credit_types).join(', ')}`,
+            `  [note type]         ${[...new Set(Object.values(words.note_types))].join(', ')}`,
+            `  [in use]            in use: ${words.in_use.join(', ')}. out of use: ${words.out_of_use.join(', ')}. A yes or a no is read too.`,
+            '  [restriction]       restricted or unrestricted. A yes or a no is read too, yes as restricted.',
+            '  [country]           a two-letter code such as US or GB, or a country\'s common name in English',
+            '  [date]              2024-03-31, or with slashes, dots, or a month\'s name, in the order settings.date_order gives',
+            '  [amount]            1,250.00 or 1250, with or without a currency sign. A negative amount is a refund.',
+            '',
+            'A number after a field is the longest value DonorOS takes. A longer one sets its row aside.',
+            '',
+        ].join('\n'),
+    );
 }
 
 /**

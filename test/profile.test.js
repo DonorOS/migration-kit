@@ -89,6 +89,8 @@ test('amounts are totalled, and dates say which way round they are', () => {
     assert.deepEqual(amount.amounts, { sum_cents: '756000', negative: 0, zero: 0, unreadable: 0, currencies: {} });
     assert.deepEqual(date.dates, { first_year: 2023, last_year: 2024, day_must_be_first: 1, month_must_be_first: 4, unreadable: 0 });
     assert.equal(gifts.likely[0].kind, 'gifts');
+    // A donor's number on each gift is whole numbers that repeat. It is not money.
+    assert.equal(gifts.columns.find((found) => found.header === 'Constituent ID').amounts, undefined);
     assert.equal(amount.suggests.gifts, 'amount');
 
     // A gift's donor is found among the constituents, and its fund among the funds.

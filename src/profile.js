@@ -50,6 +50,9 @@ const THING_NAME = /^(fund|campaign|appeal|event|package|segment|project|program
  */
 const LIST_HEADER = /type|kind|method|status|fund|campaign|appeal|category|code$|currency|frequency|channel|source|segment|package|designation|restrict|tender|state$|province|country|region|active|archived|anonymous|acknowledg|receipt|deceased|donot|optout/;
 
+/** Headers of columns that hold money, for a column of whole numbers that could as well be IDs. */
+const AMOUNT_HEADER = /amount|amt$|total|value|paid|payment$|pledged|fee$|price|cost|balance|donation$|gift$|sum$|net$|gross|deductible|benefit|credit$/;
+
 const FREE_TEXT_HEADER = /note|comment|memo|description|remark|narrative|body|text|message|detail|summary|subject/;
 
 /**
@@ -395,8 +398,8 @@ class ColumnWatcher {
             column.distinct_more = true;
         }
 
-        // A column of whole numbers, each row its own, is a column of IDs. Amounts repeat, or carry pennies or a currency.
-        if (this.#isMostly('amount') && !this.#isMostly('date') && holds === null && !(column.unique && this.#isMostly('whole_number'))) {
+        // A column of whole numbers is as likely a column of IDs, as a gift's donor is. It is amounts when its header says so, or when its values carry pennies or a currency.
+        if (this.#isMostly('amount') && !this.#isMostly('date') && holds === null && (!this.#isMostly('whole_number') || AMOUNT_HEADER.test(this.headerKey))) {
             column.amounts = { sum_cents: String(this.#sum), negative: this.#negative, zero: this.#zero, unreadable: this.#filled - this.#reads.amount, currencies: Object.fromEntries(this.#currencies) };
         }
 

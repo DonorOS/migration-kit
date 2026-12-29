@@ -123,6 +123,12 @@ export function normalize(kind, field, value, settings) {
         case 'note_type':
             return known(value, word(value, spec.words.note_types), 'type.unknown', 'The kind of contact is not one DonorOS knows. Use call, email, meeting, or note.');
 
+        case 'household_role':
+            return known(value, word(value, spec.words.household_roles), 'household_role.unknown', 'The role is not one in a household DonorOS knows. Use primary, spouse, child, or other.');
+
+        case 'affiliation_role':
+            return known(value, word(value, spec.words.affiliation_roles), 'affiliation_role.unknown', 'The role is not one at an organization DonorOS knows. Use employee, board member, owner, DAF advisor, contact, or other. A job title belongs in a title column.');
+
         case 'constituent_type':
             if (![...spec.words.individual, ...spec.words.organization].includes(key(value))) {
                 throw new RowIssue('type.unknown', 'The type is not one DonorOS knows. Use individual or organization.', value);

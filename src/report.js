@@ -276,6 +276,16 @@ export function summaryText(result) {
         }
     }
 
+    if (result.affiliations) {
+        const { named, not_found: notFound } = result.affiliations;
+
+        lines.push(
+            `${count(named, 'person names', 'people name')} the organization they belong to, and ${named === 1 ? 'is' : 'are'} written after every other constituent, so that the organization comes first.${
+                notFound === 0 ? '' : ` ${count(notFound, 'of them names', 'of them name')} one that is not among the constituents written: DonorOS brings such a person in without it, and says so.`
+            }`,
+        );
+    }
+
     for (const blank of result.blanked) {
         lines.push(`Left blank on purpose, ${count(blank.values, 'value')}: ${blank.what}`);
     }

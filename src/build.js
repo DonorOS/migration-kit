@@ -445,6 +445,8 @@ function pass(plan, found, accounts, options) {
         fundNames: new Set(),
         fundLabels: new Map(),
         campaignNames: new Map(),
+        organizationIds: new Set(),
+        organizationNames: new Set(),
         groups: /** @type {Map<string, { rows: number, donor: string, date: string, method: string, agree: boolean, bad: boolean, funds: Set<string>, sameFund: boolean }>} */ (new Map()),
     };
     /** Earlier kinds are complete in this reading by the time a later kind asks. Rows of the same kind ask the first reading. */
@@ -462,6 +464,7 @@ function pass(plan, found, accounts, options) {
         refundCents: 0n,
         setAsideRows: 0,
         setAsideCents: 0n,
+        affiliations: { named: 0, notFound: 0 },
         byYear: /** @type {Map<string, { label: string, rows: number, cents: bigint }>} */ (new Map()),
         byFund: /** @type {Map<string, { label: string, rows: number, cents: bigint }>} */ (new Map()),
     };
@@ -483,6 +486,9 @@ function pass(plan, found, accounts, options) {
         const pending = new Map();
         /** @type {string[][]} */
         const refunds = [];
+        /** People who name the organization they belong to, written after every other constituent: DonorOS finds an organization on a row above its people. */
+        /** @type {string[][]} */
+        const affiliated = [];
         const summary = { kind, rows_written: 0, ids: 0, id_fingerprint: '', files: /** @type {any[]} */ ([]), outputs: /** @type {any[]} */ ([]) };
 
         for (const output of outputs) {
@@ -640,6 +646,15 @@ function pass(plan, found, accounts, options) {
                         now.ids[kind].add(id);
                     }
 
+                    if (kind === 'constituents' && namesOrganization(fields)) {
+                        const named = (fields.affiliation_legacy_id ?? '') !== '' ? found.organizationIds.has(fields.affiliation_legacy_id) : found.organizationNames.has(key(fields.affiliation || fields.organization_name));
+
+                        totals.affiliations.named++;
+                        totals.affiliations.notFound += named || settings.onFile.constituents === true ? 0 : 1;
+                        affiliated.push(cells);
+                        continue;
+                    }
+
                     if (kind !== 'gifts') {
                         writer.write([cells]);
                         continue;
@@ -698,6 +713,7 @@ function pass(plan, found, accounts, options) {
         }
 
         refunds.forEach((cells) => writer.write([cells]));
+        affiliated.forEach((cells) => writer.write([cells]));
         summary.files = writer.close();
         summary.rows_written = summary.files.reduce((rows, file) => rows + file.rows, 0);
         summary.ids = now.ids[kind].size;
@@ -777,6 +793,14 @@ function remember(kind, fields, now) {
         }
     }
 
+    if (kind === 'constituents' && (fields.organization_name ?? '') !== '' && !namesOrganization(fields)) {
+        now.organizationNames.add(key(fields.organization_name));
+
+        if ((fields.legacy_id ?? '') !== '') {
+            now.organizationIds.add(fields.legacy_id);
+        }
+    }
+
     if (kind === 'campaigns') {
         const name = key(fields.name ?? '');
         now.campaignNames.set(name, (now.campaignNames.get(name) ?? 0) + 1);
@@ -785,6 +809,26 @@ function remember(kind, fields, now) {
             now.campaignNames.set(key(fields.code), (now.campaignNames.get(key(fields.code)) ?? 0) + 1);
         }
     }
+}
+
+/**
+ * Whether a constituent's row is a person's that names the organization
+ * they belong to: in a column of its own, or, as DonorOS reads it, in the
+ * column for an organization's name beside the person's own name.
+ *
+ * @param {Record<string, string>} fields
+ * @returns {boolean}
+ */
+function namesOrganization(fields) {
+    const has = (/** @type {string} */ field) => (fields[field] ?? '') !== '';
+    const stated = key(fields.type ?? '');
+    const isPerson = has('first_name') || has('last_name') || has('full_name');
+
+    if (stated === '' ? !isPerson : spec.words.organization.includes(stated)) {
+        return false;
+    }
+
+    return has('affiliation_legacy_id') || has('affiliation') || (has('organization_name') && !/\b(household|family)$/i.test(fields.organization_name));
 }
 
 /**
@@ -1085,6 +1129,7 @@ function summarize(plan, accounts, kinds, totals, setAsideFiles) {
                   },
               }
             : {}),
+        ...(totals.affiliations.named > 0 ? { affiliations: { named: totals.affiliations.named, not_found: totals.affiliations.notFound } } : {}),
         blanked: [...plan.blanked].map(([what, values]) => ({ what, values })),
         decisions: { total: plan.decisions.length, open },
         assumptions: plan.assumptions,

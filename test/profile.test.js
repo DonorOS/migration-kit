@@ -120,7 +120,7 @@ test('a draft takes the order of the dates from every column of dates, whatever 
         {
             name: 'transactions.csv',
             table: table(`
-Gift ID,Donor ID,Amount,Txn Date
+Gift ID,Donor ID,Amount,Banked On
 1,A,10.00,31/01/2024
 2,B,20.00,28/02/2024
 3,C,30.00,15/03/2024
@@ -129,7 +129,7 @@ Gift ID,Donor ID,Amount,Txn Date
     ]);
     const drafted = draftManifest(profile, {});
 
-    // "Txn Date" is not a header DonorOS knows, and its dates still settle which way round the file writes them.
+    // "Banked On" is not a header DonorOS knows, and its dates still settle which way round the file writes them.
     assert.equal(drafted.outputs[0].fields.gift_date, undefined);
     assert.equal(drafted.settings.date_order, 'dmy');
     assert.ok(!drafted.decisions.some((decision) => decision.id === 'date-order'));

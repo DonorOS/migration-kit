@@ -98,6 +98,8 @@ $spec = [
         'household' => $constant(ConstituentRowInterpreter::class, 'HOUSEHOLD'),
         'organization' => $constant(ConstituentRowInterpreter::class, 'ORGANIZATION'),
         'note_types' => $constant(NoteRowInterpreter::class, 'TYPES'),
+        'household_roles' => $constant(ConstituentRowInterpreter::class, 'HOUSEHOLD_ROLES'),
+        'affiliation_roles' => $constant(ConstituentRowInterpreter::class, 'AFFILIATION_ROLES'),
     ],
     'values' => [
         'payment_methods' => $labels(PaymentMethod::cases()),

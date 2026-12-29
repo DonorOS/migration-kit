@@ -325,3 +325,43 @@ test('money that a row no longer carries is counted as changed by the mapping', 
     assert.equal(money.changed_by_mapping_cents, '9700');
     assert.equal(money.unexplained_cents, '0');
 });
+
+test('a person who names their organization is written after it, and one that is not written is counted', () => {
+    const tables = {
+        people: table(`
+ID,First,Last,Organization,Works At,Role,Household,In Household
+1,Ada,Okafor,,Harbor Bakery,Board,H1,Head
+2,,,Harbor Bakery,,,,
+3,Ben,Okafor,,,,H1,Wife
+4,Cy,Lind,Nowhere Ltd,,,,
+5,Di,Marsh,,Harbor Bakery,Janitor,,
+6,Ed,Marsh,,,,H2,Lodger
+`),
+    };
+    const manifest = {
+        kit: 1,
+        settings: { currency: 'USD', date_order: 'mdy' },
+        inputs: { people: { file: 'people.csv' } },
+        outputs: [
+            {
+                kind: 'constituents',
+                from: 'people',
+                fields: { legacy_id: 'ID', first_name: 'First', last_name: 'Last', organization_name: 'Organization', affiliation: 'Works At', affiliation_role: 'Role', household_key: 'Household', household_role: 'In Household' },
+            },
+        ],
+    };
+    const { result, files } = run(manifest, tables);
+    const output = result.kinds[0].outputs[0];
+
+    // The organization and the people who name none come first. A role is written in DonorOS's own word.
+    assert.deepEqual(files['ready/3-constituents-01.csv'].slice(1), [
+        '2,,,Harbor Bakery,,,,',
+        '3,Ben,Okafor,,H1,spouse,,',
+        '1,Ada,Okafor,,H1,primary,Harbor Bakery,board_member',
+        '4,Cy,Lind,Nowhere Ltd,,,,',
+    ]);
+    assert.deepEqual(result.affiliations, { named: 2, not_found: 1 });
+    assert.match(summaryText(result), /2 people name the organization they belong to, and are written after every other constituent.* 1 of them names one that is not among the constituents written/);
+    // A word DonorOS would refuse is caught here first.
+    assert.deepEqual(Object.fromEntries(output.issues.map((issue) => [issue.code, issue.rows])), { 'affiliation_role.unknown': 1, 'household_role.unknown': 1 });
+});

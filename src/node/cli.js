@@ -391,6 +391,8 @@ function fields(args) {
             `  [payment method]    ${Object.entries(spec.values.payment_methods).map(([word, label]) => `${word} (${label})`).join(', ')}. "ach" is any payment through the bank: a transfer, a standing order, a direct debit.`,
             `  [soft credit type]  ${Object.keys(spec.values.soft_credit_types).join(', ')}`,
             `  [note type]         ${[...new Set(Object.values(words.note_types))].join(', ')}`,
+            `  [household role]    ${[...new Set(Object.values(words.household_roles))].join(', ')}. Read only with a household ID.`,
+            `  [affiliation role]  ${[...new Set(Object.values(words.affiliation_roles))].join(', ')}. Contact when none is given.`,
             `  [in use]            in use: ${words.in_use.join(', ')}. out of use: ${words.out_of_use.join(', ')}. A yes or a no is read too.`,
             '  [restriction]       restricted or unrestricted. A yes or a no is read too, yes as restricted.',
             '  [country]           a two-letter code such as US or GB, or a country\'s common name in English',

@@ -1,7 +1,7 @@
-// Written by scripts/sync-from-donoros.php from DonorOS 1.8.0. Do not edit: run the script.
+// Written by scripts/sync-from-donoros.php from DonorOS 1.9.0. Do not edit: run the script.
 export default {
     "format": "donoros-import",
-    "donoros_version": "1.8.0",
+    "donoros_version": "1.9.0",
     "kinds": [
         "funds",
         "campaigns",
@@ -281,7 +281,10 @@ export default {
                     "first",
                     "fname",
                     "given name",
-                    "forename"
+                    "forename",
+                    "forenames",
+                    "first names",
+                    "given names"
                 ]
             },
             {
@@ -355,6 +358,68 @@ export default {
                 ]
             },
             {
+                "key": "household_role",
+                "label": "Role in the household",
+                "aliases": [
+                    "household role",
+                    "role in household",
+                    "household member role",
+                    "household position",
+                    "hh role",
+                    "relationship to head of household",
+                    "relationship to household",
+                    "household relationship"
+                ]
+            },
+            {
+                "key": "affiliation_legacy_id",
+                "label": "Their organization's legacy ID",
+                "aliases": [
+                    "affiliation id",
+                    "affiliated organization id",
+                    "employer id",
+                    "employer account id",
+                    "parent organization id",
+                    "parent account id"
+                ]
+            },
+            {
+                "key": "affiliation",
+                "label": "Their organization",
+                "aliases": [
+                    "affiliation",
+                    "affiliated organization",
+                    "employer",
+                    "employer name",
+                    "workplace",
+                    "place of work",
+                    "works for",
+                    "works at"
+                ]
+            },
+            {
+                "key": "affiliation_role",
+                "label": "Role at their organization",
+                "aliases": [
+                    "affiliation role",
+                    "affiliation type",
+                    "organization role",
+                    "role at organization"
+                ]
+            },
+            {
+                "key": "affiliation_title",
+                "label": "Title at their organization",
+                "aliases": [
+                    "affiliation title",
+                    "job title",
+                    "position",
+                    "occupation title",
+                    "professional title",
+                    "business title"
+                ]
+            },
+            {
                 "key": "email",
                 "label": "Email",
                 "aliases": [
@@ -383,7 +448,12 @@ export default {
                     "cell phone",
                     "work phone",
                     "phone 1",
-                    "phone1"
+                    "phone1",
+                    "tel",
+                    "tel no",
+                    "tel number",
+                    "telephone number",
+                    "telephone no"
                 ]
             },
             {
@@ -600,7 +670,14 @@ export default {
                     "transaction id",
                     "transaction number",
                     "record id",
-                    "id"
+                    "id",
+                    "transaction no",
+                    "transaction ref",
+                    "transaction reference",
+                    "txn id",
+                    "txn number",
+                    "txn no",
+                    "txn ref"
                 ]
             },
             {
@@ -646,7 +723,9 @@ export default {
                     "date of gift",
                     "payment date",
                     "donated at",
-                    "close date"
+                    "close date",
+                    "txn date",
+                    "trans date"
                 ]
             },
             {
@@ -677,7 +756,10 @@ export default {
                     "reference number",
                     "ref",
                     "ref number",
-                    "check reference number"
+                    "check reference number",
+                    "cheque no",
+                    "cheque num",
+                    "cheque"
                 ]
             },
             {
@@ -1181,6 +1263,72 @@ export default {
             "comment": "note",
             "general": "note",
             "other": "note"
+        },
+        "household_roles": {
+            "primary": "primary",
+            "primarymember": "primary",
+            "primarycontact": "primary",
+            "head": "primary",
+            "headofhousehold": "primary",
+            "householdhead": "primary",
+            "hoh": "primary",
+            "self": "primary",
+            "spouse": "spouse",
+            "partner": "spouse",
+            "spousepartner": "spouse",
+            "spouseorpartner": "spouse",
+            "domesticpartner": "spouse",
+            "lifepartner": "spouse",
+            "husband": "spouse",
+            "wife": "spouse",
+            "secondary": "spouse",
+            "secondarymember": "spouse",
+            "secondarycontact": "spouse",
+            "child": "child",
+            "son": "child",
+            "daughter": "child",
+            "stepchild": "child",
+            "stepson": "child",
+            "stepdaughter": "child",
+            "dependent": "child",
+            "dependant": "child",
+            "other": "other",
+            "member": "other",
+            "householdmember": "other",
+            "parent": "other",
+            "mother": "other",
+            "father": "other",
+            "sibling": "other",
+            "brother": "other",
+            "sister": "other",
+            "grandparent": "other",
+            "grandchild": "other",
+            "relative": "other",
+            "otherrelative": "other",
+            "roommate": "other"
+        },
+        "affiliation_roles": {
+            "employee": "employee",
+            "staff": "employee",
+            "staffmember": "employee",
+            "employer": "employee",
+            "employment": "employee",
+            "worksat": "employee",
+            "worksfor": "employee",
+            "boardmember": "board_member",
+            "board": "board_member",
+            "trustee": "board_member",
+            "owner": "owner",
+            "coowner": "owner",
+            "founder": "owner",
+            "dafadvisor": "daf_advisor",
+            "donoradvisor": "daf_advisor",
+            "fundadvisor": "daf_advisor",
+            "contact": "contact",
+            "contactperson": "contact",
+            "maincontact": "contact",
+            "primarycontact": "contact",
+            "other": "other"
         }
     },
     "values": {
@@ -1218,7 +1366,10 @@ export default {
             "legacy_id": 255,
             "household_key": 255,
             "email": 255,
-            "phone": 32
+            "phone": 32,
+            "affiliation_legacy_id": 255,
+            "affiliation": 255,
+            "affiliation_title": 255
         },
         "address": {
             "line1": 255,

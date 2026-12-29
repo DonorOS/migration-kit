@@ -15,27 +15,34 @@ const year = Number(vectors.today.slice(0, 4));
  * Amounts the kit reads otherwise than DonorOS does, and why. Everything
  * else it reads the same, or does not read at all.
  */
-const STRICTER = new Map([
-    ['$-5', -500n], // DonorOS drops the minus sign and reads $5.00.
-]);
-
-test('an amount is read as DonorOS reads it, or not at all', () => {
+test('an amount is read as DonorOS reads it', () => {
     for (const [value, cents] of vectors.money) {
         const read = money(value);
 
-        if (STRICTER.has(value)) {
-            assert.equal(read, STRICTER.get(value), value);
-        } else if (read !== null) {
+        // The kit refuses a few amounts DonorOS reads, such as one with a space inside it. It never reads one differently.
+        if (read !== null) {
             assert.equal(read, BigInt(cents), `"${value}"`);
         }
     }
 });
 
-test('an amount DonorOS reads plainly is read', () => {
-    const plain = vectors.money.filter(([value, cents]) => cents !== null && !/^\$-|^\(\d+$|^\d+\)$|^--/.test(value));
+test('a minus sign beside a currency sign, and a bracket without its pair, are read as DonorOS reads them', () => {
+    const read = new Map(vectors.money);
 
-    for (const [value, cents] of plain) {
-        assert.equal(money(value), BigInt(cents), `"${value}"`);
+    assert.equal(read.get('$-5'), -500);
+    assert.equal(money('$-5'), -500n);
+
+    for (const value of ['(5', '5)', '--5']) {
+        assert.equal(read.get(value), null, value);
+        assert.equal(money(value), null, value);
+    }
+});
+
+test('an amount DonorOS reads plainly is read', () => {
+    for (const [value, cents] of vectors.money.filter(([, cents]) => cents !== null)) {
+        if (!/\d \d/.test(value)) {
+            assert.equal(money(value), BigInt(cents), `"${value}"`);
+        }
     }
 });
 

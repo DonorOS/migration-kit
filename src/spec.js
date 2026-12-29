@@ -13,7 +13,7 @@ import { key } from './values.js';
 /**
  * How a field's value is read.
  *
- * @typedef {'text' | 'id' | 'amount' | 'date' | 'boolean' | 'email' | 'currency' | 'country' | 'payment_method' | 'soft_credit_type' | 'note_type' | 'constituent_type' | 'restriction' | 'in_use'} FieldType
+ * @typedef {'text' | 'id' | 'amount' | 'date' | 'boolean' | 'email' | 'currency' | 'country' | 'payment_method' | 'soft_credit_type' | 'note_type' | 'household_role' | 'affiliation_role' | 'constituent_type' | 'restriction' | 'in_use'} FieldType
  */
 
 /** @type {Record<Kind, Record<string, FieldType>>} */
@@ -24,6 +24,9 @@ const TYPES = {
         legacy_id: 'id',
         type: 'constituent_type',
         household_key: 'id',
+        household_role: 'household_role',
+        affiliation_legacy_id: 'id',
+        affiliation_role: 'affiliation_role',
         email: 'email',
         country: 'country',
         do_not_email: 'boolean',

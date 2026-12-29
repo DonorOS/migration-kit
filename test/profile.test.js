@@ -68,8 +68,10 @@ test('a column of yes and no is shown whole, even under a header that names a co
     assert.deepEqual(optOut.list, [{ value: 'N', rows: 2 }, { value: 'Y', rows: 1 }]);
     assert.equal(sortCode.holds, 'payment');
     assert.deepEqual(amount.amounts, { sum_cents: '1850', negative: 0, zero: 0, unreadable: 0, currencies: { GBP: 3 } });
+
     // The amounts name their currency, so a first manifest takes it from them.
-    assert.equal(draftManifest(made, {}).settings.currency, 'GBP');
+    const gifts = profileFiles([{ name: 'gifts.csv', table: table('Gift ID,Donor ID,Gift Date,Amount\n1,A,14/01/2024,£5.00\n2,A,15/01/2024,£6.00') }]);
+    assert.deepEqual(draftManifest(gifts, {}).settings, { currency: 'GBP', date_order: 'dmy' });
 });
 
 test('a card number is found under a header that does not name it', () => {

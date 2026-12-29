@@ -25,14 +25,22 @@ export function key(value) {
     return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
+/** The signs of a currency that may stand beside an amount. Each is dropped, as DonorOS drops the dollar sign. */
+const CURRENCY_SIGNS = /[$£€¥₹₩₪₱₦₫฿₴₺₽]/gu;
+
+/** The signs that name one currency and no other. A dollar sign names several, and a yen sign two. */
+const SIGN_CURRENCY = /** @type {Record<string, string>} */ ({ '£': 'GBP', '€': 'EUR', '₹': 'INR', '₪': 'ILS', '₩': 'KRW', '₱': 'PHP', '₦': 'NGN', '₺': 'TRY' });
+
 /**
  * An amount in cents, as a BigInt. "$1,250.00", "1250", and "USD 50" are
  * read. A leading or trailing minus sign, or accounting parentheses around
  * the whole amount, make it negative.
  *
- * The kit is stricter than DonorOS in one way: a minus sign or a bracket
- * anywhere else, as in "5-3" or "(5", is not an amount. DonorOS drops them
- * and reads what is left.
+ * The kit differs from DonorOS in two ways. A minus sign or a bracket
+ * anywhere but around the amount, as in "5-3" or "(5", is not an amount:
+ * DonorOS drops them and reads what is left. And the sign of another
+ * currency than the dollar, as in "£50.00", is dropped as the dollar sign
+ * is: DonorOS reads no such amount, and the kit writes it without the sign.
  *
  * @param {string} value
  * @returns {bigint | null}
@@ -47,7 +55,7 @@ export function money(value) {
         text = bracketed[1];
     }
 
-    text = text.replace(/[\s$]/gu, '');
+    text = text.replace(/\s/gu, '').replace(CURRENCY_SIGNS, '');
 
     if (text.startsWith('-') || text.endsWith('-')) {
         if (negative || text.length === 1) {
@@ -76,8 +84,9 @@ export function money(value) {
 }
 
 /**
- * The three-letter currency code written beside an amount, as in
- * "EUR 100.00", or null.
+ * The currency written beside an amount, as its three-letter code: the code
+ * itself, as in "EUR 100.00", or a sign that names one currency, as in
+ * "£100.00". Null when there is none, or only a sign several currencies share.
  *
  * @param {string} value
  * @returns {string | null}
@@ -85,7 +94,13 @@ export function money(value) {
 export function currencyBeside(value) {
     const match = /^\s*([A-Za-z]{3})\s|\s([A-Za-z]{3})\s*$/.exec(value);
 
-    return match ? (match[1] ?? match[2]).toUpperCase() : null;
+    if (match) {
+        return (match[1] ?? match[2]).toUpperCase();
+    }
+
+    const sign = /[£€₹₪₩₱₦₺]/u.exec(value);
+
+    return sign ? SIGN_CURRENCY[sign[0]] : null;
 }
 
 /**
@@ -110,7 +125,7 @@ export function decimal(cents) {
 export function formatMoney(cents, currency = 'USD') {
     const absolute = cents < 0n ? -cents : cents;
     const whole = String(absolute / 100n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    const symbol = currency === 'USD' || currency === 'CAD' || currency === 'AUD' || currency === 'NZD' ? '$' : `${currency} `;
+    const symbol = currency === 'USD' || currency === 'CAD' || currency === 'AUD' || currency === 'NZD' ? '$' : (Object.entries(SIGN_CURRENCY).find(([, code]) => code === currency)?.[0] ?? `${currency} `);
 
     return `${cents < 0n ? '-' : ''}${symbol}${whole}.${String(absolute % 100n).padStart(2, '0')}`;
 }

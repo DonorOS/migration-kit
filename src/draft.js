@@ -23,6 +23,8 @@ export function draftManifest(profile, paths) {
     let dayFirst = 0;
     let monthFirst = 0;
     let hasDates = false;
+    /** @type {Set<string>} */
+    const currencies = new Set();
 
     for (const file of profile.files) {
         const name = inputName(file.name, inputs);
@@ -53,6 +55,7 @@ export function draftManifest(profile, paths) {
 
             if (field === 'amount' && column.amounts) {
                 inputs[name].amount = column.header;
+                Object.keys(column.amounts.currencies ?? {}).forEach((code) => currencies.add(code));
 
                 if (column.amounts.negative > 0 && !file.columns.some((other) => other.suggests.gifts === 'refund_of_legacy_gift_id')) {
                     decisions.push({
@@ -99,8 +102,9 @@ export function draftManifest(profile, paths) {
         outputs.push({ kind: likely.kind, from: name, fields });
     }
 
+    // The amounts name their currency when they carry its code or a sign only it has. Otherwise it is the dollar until someone says.
     /** @type {any} */
-    const settings = { currency: 'USD' };
+    const settings = { currency: currencies.size === 1 ? [...currencies][0] : 'USD' };
 
     if (hasDates && dayFirst > 0 !== monthFirst > 0) {
         settings.date_order = dayFirst > 0 ? 'dmy' : 'mdy';

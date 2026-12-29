@@ -60,6 +60,18 @@ test('what a column holds is told from its header and its values', () => {
     assert.deepEqual(column('Name').signals, { two_people: 1 });
 });
 
+test('a column of yes and no is shown whole, even under a header that names a contact detail', () => {
+    const made = profileFiles([{ name: 'x.csv', table: table('ID,Email Opt Out,Sort Code,Amount\n1,Y,20-00-01,£5.00\n2,N,20-00-02,£6.00\n3,N,20-00-03,£7.50') }]);
+    const [, optOut, sortCode, amount] = made.files[0].columns;
+
+    assert.equal(optOut.holds, null);
+    assert.deepEqual(optOut.list, [{ value: 'N', rows: 2 }, { value: 'Y', rows: 1 }]);
+    assert.equal(sortCode.holds, 'payment');
+    assert.deepEqual(amount.amounts, { sum_cents: '1850', negative: 0, zero: 0, unreadable: 0, currencies: { GBP: 3 } });
+    // The amounts name their currency, so a first manifest takes it from them.
+    assert.equal(draftManifest(made, {}).settings.currency, 'GBP');
+});
+
 test('a card number is found under a header that does not name it', () => {
     const made = profileFiles([{ name: 'x.csv', table: table('ID,Ref\n1,4242 4242 4242 4242\n2,5555555555554444') }]);
 
@@ -72,7 +84,7 @@ test('amounts are totalled, and dates say which way round they are', () => {
     const amount = gifts.columns.find((found) => found.header === 'Amount');
     const date = gifts.columns.find((found) => found.header === 'Gift Date');
 
-    assert.deepEqual(amount.amounts, { sum_cents: '756000', negative: 0, zero: 0, unreadable: 0 });
+    assert.deepEqual(amount.amounts, { sum_cents: '756000', negative: 0, zero: 0, unreadable: 0, currencies: {} });
     assert.deepEqual(date.dates, { first_year: 2023, last_year: 2024, day_must_be_first: 1, month_must_be_first: 4, unreadable: 0 });
     assert.equal(gifts.likely[0].kind, 'gifts');
     assert.equal(amount.suggests.gifts, 'amount');

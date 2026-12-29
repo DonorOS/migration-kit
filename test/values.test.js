@@ -99,3 +99,19 @@ test('a column is suggested the field DonorOS suggests for it', () => {
         assert.deepEqual(suggest(kind, headers), mapping, `${kind}: ${headers.join(', ')}`);
     }
 });
+
+test('the sign of another currency is read as the dollar sign is, and names its currency', async () => {
+    const { currencyBeside, formatMoney, money } = await import('../src/values.js');
+
+    assert.equal(money('£1,250.50'), 125050n);
+    assert.equal(money('-€40'), -4000n);
+    assert.equal(money('(£12.50)'), -1250n);
+    assert.equal(money('£-40'), -4000n);
+    assert.equal(currencyBeside('£1,250.50'), 'GBP');
+    assert.equal(currencyBeside('40 €'), 'EUR');
+    assert.equal(currencyBeside('$40'), null);
+    assert.equal(currencyBeside('¥40'), null);
+    assert.equal(currencyBeside('CAD 40'), 'CAD');
+    assert.equal(formatMoney(-125050n, 'GBP'), '-£1,250.50');
+    assert.equal(formatMoney(125050n, 'CHF'), 'CHF 1,250.50');
+});

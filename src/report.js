@@ -55,8 +55,10 @@ export function profileText(profile) {
                     column.shapes
                         .slice(0, 3)
                         .map((shaped) => `\`${shaped.shape}\` ×${number(shaped.rows)}`)
-                        .join(', ') + (column.more_shapes > 0 || column.shapes.length > 3 ? ', …' : ''),
+                        .join(', ') + (column.shapes.length > 0 && (column.more_shapes > 0 || column.shapes.length > 3) ? ', …' : ''),
+                    // A header suggests a field for every kind of record. Only the kinds this file looks like are worth a reader's time.
                     Object.entries(column.suggests)
+                        .filter(([kind]) => file.likely.some((likely) => likely.kind === kind))
                         .map(([kind, field]) => `${kind}: ${field}`)
                         .join('; '),
                 ]),
@@ -118,7 +120,7 @@ function looksLike(column) {
         return 'personal details';
     }
 
-    return column.list ? 'a list' : column.filled > 0 && column.reads_as.yes_no === column.filled ? 'yes or no' : '';
+    return column.filled > 0 && column.reads_as.yes_no === column.filled && column.reads_as.whole_number < column.filled ? 'yes or no' : column.list ? 'a list' : '';
 }
 
 /**
@@ -131,7 +133,9 @@ function columnNotes(column, rows) {
 
     if (column.amounts) {
         notes.push(
-            `Total ${formatMoney(BigInt(column.amounts.sum_cents))} over ${number(column.filled)} amounts: ${number(column.amounts.negative)} negative, ${number(column.amounts.zero)} zero, ${number(column.amounts.unreadable)} that cannot be read as an amount.`,
+            `Total ${formatMoney(BigInt(column.amounts.sum_cents), '').trim()} over ${number(column.filled)} amounts: ${number(column.amounts.negative)} negative, ${number(column.amounts.zero)} zero, ${number(column.amounts.unreadable)} that cannot be read as an amount.${Object.entries(column.amounts.currencies ?? {})
+                .map(([code, rows]) => ` ${number(rows)} are written as ${code}.`)
+                .join('')}`,
         );
     }
 
@@ -176,6 +180,11 @@ function columnNotes(column, rows) {
 export function decisionsText(manifest) {
     const decisions = manifest.decisions ?? [];
     const lines = ['# Decisions', '', 'Each of these is a choice the mapping depends on. Nothing is written until every one is answered and a person has approved the whole.'];
+
+    lines.push(
+        '',
+        `The mapping reads every amount as ${manifest.settings?.currency ?? 'USD'}${manifest.settings?.date_order ? `, and every date with the ${manifest.settings.date_order === 'dmy' ? 'day' : 'month'} first` : ''}.`,
+    );
 
     if (decisions.length === 0) {
         lines.push('', 'The manifest records no decisions.');

@@ -96,6 +96,18 @@ test('a gift in another currency is set aside, and says which', () => {
     assert.equal(issue.other_values, 1);
 });
 
+test('an amount with the sign of the organization\'s own currency is written without it', () => {
+    const tables = { gifts: table('ID,Donor,Date,Amount\n1,A,1/5/2024,"£1,250.50"\n2,A,1/5/2024,€10.00') };
+    const manifest = giftsManifest();
+    manifest.settings.currency = 'GBP';
+    const { result, files } = run(manifest, tables);
+
+    assert.deepEqual(files['ready/4-gifts-01.csv'].slice(1), ['A,1,1250.50,2024-01-05']);
+    assert.equal(result.kinds[0].outputs[0].issues[0].code, 'currency.other');
+    assert.equal(result.inputs[0].money.total_cents, '126050');
+    assert.equal(result.inputs[0].money.unexplained_cents, '0');
+});
+
 test('the parts of a split gift stay together, and a problem with one holds every part back', () => {
     const tables = {
         gifts: table(`

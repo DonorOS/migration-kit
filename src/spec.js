@@ -233,7 +233,7 @@ export function likelyKinds(headers) {
         return { kind, matched: fields.length, complete: REQUIRED[kind].every((group) => group.oneOf.some((field) => fields.includes(field))) };
     })
         .filter((candidate) => candidate.matched > 0)
-        .sort((a, b) => Number(b.complete) - Number(a.complete) || b.matched - a.matched)
+        .sort((a, b) => b.matched - a.matched || Number(b.complete) - Number(a.complete))
         // A file of constituents has a name and a code in it too. A kind that fits far fewer columns than the best is not a likely one.
         .filter((candidate, _, all) => candidate.matched * 2 >= all[0].matched);
 }

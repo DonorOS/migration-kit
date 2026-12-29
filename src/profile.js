@@ -24,7 +24,7 @@
  */
 
 import { likelyKinds, spec, suggest, KINDS } from './spec.js';
-import { boolean, date, dateOrderEvidence, isEmail, key, money } from './values.js';
+import { boolean, currencyBeside, date, dateOrderEvidence, isEmail, key, money } from './values.js';
 
 /** Values a column may have before the profile stops telling them apart. */
 const DISTINCT_CAP = 200_000;
@@ -32,7 +32,7 @@ const DISTINCT_CAP = 200_000;
 /** The most words a column may have and still be shown as a list. */
 const LIST_MOST = 60;
 
-const PAYMENT_HEADER = /cardn|ccn|cardlast|last4|lastfour|expir|expdate|cvv|cvc|securitycode|routing|^aba$|iban|swift|bankacc|accountlast|token|vault/;
+const PAYMENT_HEADER = /cardn|ccn|cardlast|last4|lastfour|expir|expdate|cvv|cvc|securitycode|routing|^aba$|iban|swift|^bic$|^bsb$|sortcode|bankacc|bankno|banknum|accountlast|token|vault/;
 
 const GOVERNMENT_HEADER = /^ssn$|socialsecurity|^sin$|^tin$|taxid|nationalid|passport|driverslicen/;
 
@@ -65,7 +65,7 @@ const FREE_TEXT_HEADER = /note|comment|memo|description|remark|narrative|body|te
  * @property {{ shape: string, rows: number }[]} shapes Its most common shapes.
  * @property {number} more_shapes How many other shapes it has.
  * @property {{ shortest: number, longest: number }} length
- * @property {{ sum_cents: string, negative: number, zero: number, unreadable: number }} [amounts] For a column of amounts.
+ * @property {{ sum_cents: string, negative: number, zero: number, unreadable: number, currencies: Record<string, number> }} [amounts] For a column of amounts: the total, and how many name each currency, by its code or a sign only it has.
  * @property {{ first_year: number, last_year: number, day_must_be_first: number, month_must_be_first: number, unreadable: number }} [dates] For a column of dates.
  * @property {{ value: string, rows: number }[]} [list] Its words, for a column that is a list.
  * @property {{ values: number, rows: number }} [list_others] The words not shown, and the rows they stand on.
@@ -207,6 +207,9 @@ class ColumnWatcher {
 
     #sum = 0n;
 
+    /** @type {Map<string, number>} */
+    #currencies = new Map();
+
     #negative = 0;
 
     #zero = 0;
@@ -270,6 +273,12 @@ class ColumnWatcher {
         const cents = money(value);
 
         if (cents !== null) {
+            const currency = currencyBeside(value);
+
+            if (currency !== null) {
+                this.#currencies.set(currency, (this.#currencies.get(currency) ?? 0) + 1);
+            }
+
             this.#reads.amount++;
             this.#sum += cents;
             this.#negative += cents < 0n ? 1 : 0;
@@ -344,6 +353,11 @@ class ColumnWatcher {
             return 'personal';
         }
 
+        // "Email Opt Out" has a contact detail in its header and none in its cells.
+        if (this.#isYesOrNo()) {
+            return null;
+        }
+
         if (FREE_TEXT_HEADER.test(this.headerKey) || (this.#filled > 0 && (this.#words / this.#filled >= 4 || this.#longest > 120))) {
             return 'free_text';
         }
@@ -381,8 +395,9 @@ class ColumnWatcher {
             column.distinct_more = true;
         }
 
-        if (this.#isMostly('amount') && !this.#isMostly('date') && holds === null && !column.unique) {
-            column.amounts = { sum_cents: String(this.#sum), negative: this.#negative, zero: this.#zero, unreadable: this.#filled - this.#reads.amount };
+        // A column of whole numbers, each row its own, is a column of IDs. Amounts repeat, or carry pennies or a currency.
+        if (this.#isMostly('amount') && !this.#isMostly('date') && holds === null && !(column.unique && this.#isMostly('whole_number'))) {
+            column.amounts = { sum_cents: String(this.#sum), negative: this.#negative, zero: this.#zero, unreadable: this.#filled - this.#reads.amount, currencies: Object.fromEntries(this.#currencies) };
         }
 
         if (this.#isMostly('date')) {
@@ -397,9 +412,12 @@ class ColumnWatcher {
 
         const asked = show.has(this.headerKey) && holds !== 'payment' && holds !== 'government_id';
 
-        if (asked || (holds === null && LIST_HEADER.test(this.headerKey) && !this.#more && this.#counts.size <= LIST_MOST && !column.amounts && !column.dates)) {
+        // The words for yes and no say nothing of anyone, so they are shown however few rows hold one.
+        const yesOrNo = holds === null && this.#isYesOrNo();
+
+        if (asked || yesOrNo || (holds === null && LIST_HEADER.test(this.headerKey) && !this.#more && this.#counts.size <= LIST_MOST && !column.amounts && !column.dates)) {
             const listed = [...this.#counts]
-                .filter(([value, rows]) => asked || (rows >= showFrom && !/\d{7,}/.test(value.replace(/[\s().-]/g, '')) && !value.includes('@')))
+                .filter(([value, rows]) => asked || yesOrNo || (rows >= showFrom && !/\d{7,}/.test(value.replace(/[\s().-]/g, '')) && !value.includes('@')))
                 .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
                 .slice(0, asked ? 500 : LIST_MOST);
             const rows = listed.reduce((total, [, count]) => total + count, 0);
@@ -434,6 +452,14 @@ class ColumnWatcher {
      */
     #isMostly(kind) {
         return this.#filled > 0 && this.#reads[kind] / this.#filled >= 0.9;
+    }
+
+    /**
+     * Whether every value is a word for yes or for no, and not a number: a
+     * column of ones and zeros may be a count.
+     */
+    #isYesOrNo() {
+        return this.#filled > 0 && this.#reads.yes_no === this.#filled && this.#reads.whole_number < this.#filled && this.#counts.size <= 4;
     }
 }
 

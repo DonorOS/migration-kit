@@ -58,6 +58,8 @@ What leaves: everything the agent reads and everything its commands print goes t
 
 The desk tells the agent never to open the records folder, and comes with rules that refuse it where the agent's own tool supports them. **These are guardrails, and not a lock.** An agent that can run commands on your computer can do what you can do, and a rule that stops it opening a file does not stop every command that could read one. If an agent reading a donor's details would break a promise you have made, work in a chat window instead.
 
+There is a second, quieter limit. A trial run answers questions about your files with counts: how many rows a rule leaves out, how many a condition matches. That is what makes it useful, and an agent that asked enough such questions could work out a single value from the answers. In a chat window you see every question before you run it.
+
 Approval is kept with the records for the same reason. It is a record that a person read the decisions and the counts and put their name to them. It is not a barrier an agent could not get around, and the kit does not pretend otherwise.
 
 ## What the report holds

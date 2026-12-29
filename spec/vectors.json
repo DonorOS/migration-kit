@@ -1,0 +1,1327 @@
+{
+    "today": "2026-06-30",
+    "money": [
+        [
+            "$1,250.00",
+            125000
+        ],
+        [
+            "1250",
+            125000
+        ],
+        [
+            "1,250",
+            125000
+        ],
+        [
+            "$50",
+            5000
+        ],
+        [
+            "50.5",
+            5050
+        ],
+        [
+            "50.555",
+            null
+        ],
+        [
+            "1,25",
+            null
+        ],
+        [
+            "(40.00)",
+            -4000
+        ],
+        [
+            "-40",
+            -4000
+        ],
+        [
+            "40-",
+            -4000
+        ],
+        [
+            "- $40.00",
+            -4000
+        ],
+        [
+            "USD 100.00",
+            10000
+        ],
+        [
+            "100.00 EUR",
+            10000
+        ],
+        [
+            "EUR100",
+            null
+        ],
+        [
+            "0",
+            0
+        ],
+        [
+            "0.00",
+            0
+        ],
+        [
+            "",
+            null
+        ],
+        [
+            " ",
+            null
+        ],
+        [
+            "abc",
+            null
+        ],
+        [
+            "12 34",
+            123400
+        ],
+        [
+            "1.250,00",
+            null
+        ],
+        [
+            "1 250",
+            125000
+        ],
+        [
+            "$ 1,250",
+            125000
+        ],
+        [
+            ".50",
+            null
+        ],
+        [
+            "5.",
+            null
+        ],
+        [
+            "1,250,000.01",
+            125000001
+        ],
+        [
+            "12345678901234",
+            null
+        ],
+        [
+            "00012.30",
+            1230
+        ],
+        [
+            "+5",
+            null
+        ],
+        [
+            "($1,250.00)",
+            -125000
+        ],
+        [
+            "-0.01",
+            -1
+        ],
+        [
+            "1e3",
+            null
+        ],
+        [
+            "1 250",
+            125000
+        ],
+        [
+            "50 %",
+            null
+        ],
+        [
+            "$-5",
+            500
+        ],
+        [
+            "(5",
+            500
+        ],
+        [
+            "5)",
+            500
+        ],
+        [
+            "--5",
+            -500
+        ],
+        [
+            "CAD 12",
+            1200
+        ],
+        [
+            "cad 12.5",
+            1250
+        ],
+        [
+            "12 usd",
+            1200
+        ]
+    ],
+    "date_month_first": [
+        [
+            "2024-03-15",
+            "2024-03-15"
+        ],
+        [
+            "3/15/2024",
+            "2024-03-15"
+        ],
+        [
+            "3/15/24",
+            "2024-03-15"
+        ],
+        [
+            "15/3/2024",
+            null
+        ],
+        [
+            "03-15-2024",
+            "2024-03-15"
+        ],
+        [
+            "2024/03/15",
+            "2024-03-15"
+        ],
+        [
+            "20240315",
+            "2024-03-15"
+        ],
+        [
+            "March 15, 2024",
+            "2024-03-15"
+        ],
+        [
+            "Mar 15 2024",
+            "2024-03-15"
+        ],
+        [
+            "15-Mar-2024",
+            "2024-03-15"
+        ],
+        [
+            "15 March 2024",
+            "2024-03-15"
+        ],
+        [
+            "Sept 5, 2023",
+            "2023-09-05"
+        ],
+        [
+            "sep 5th, 2023",
+            "2023-09-05"
+        ],
+        [
+            "45000",
+            "2023-03-15"
+        ],
+        [
+            "19999",
+            null
+        ],
+        [
+            "2024-02-30",
+            null
+        ],
+        [
+            "13/13/2024",
+            null
+        ],
+        [
+            "2/29/2023",
+            null
+        ],
+        [
+            "2/29/2024",
+            "2024-02-29"
+        ],
+        [
+            "1/2/99",
+            "1999-01-02"
+        ],
+        [
+            "1/2/30",
+            "1930-01-02"
+        ],
+        [
+            "1/2/26",
+            "2026-01-02"
+        ],
+        [
+            "1/2/27",
+            "1927-01-02"
+        ],
+        [
+            "2024-03-15 14:30",
+            "2024-03-15"
+        ],
+        [
+            "2024-03-15T14:30:00Z",
+            "2024-03-15"
+        ],
+        [
+            "3/15/2024 2:30 PM",
+            "2024-03-15"
+        ],
+        [
+            "3/15/2024 12:00:00 AM",
+            "2024-03-15"
+        ],
+        [
+            "2024-03-15T00:00:00.000+00:00",
+            "2024-03-15"
+        ],
+        [
+            "",
+            null
+        ],
+        [
+            "yesterday",
+            null
+        ],
+        [
+            "2024-3-5",
+            "2024-03-05"
+        ],
+        [
+            "5.3.2024",
+            "2024-05-03"
+        ],
+        [
+            "1899-01-01",
+            null
+        ],
+        [
+            "2201-01-01",
+            null
+        ],
+        [
+            "December 2024",
+            null
+        ],
+        [
+            "12/2024",
+            null
+        ],
+        [
+            "2024",
+            null
+        ],
+        [
+            "3/15",
+            null
+        ],
+        [
+            "15 Mar 24",
+            "2024-03-15"
+        ],
+        [
+            "3/15/2024\n",
+            "2024-03-15"
+        ]
+    ],
+    "date_day_first": [
+        [
+            "2024-03-15",
+            "2024-03-15"
+        ],
+        [
+            "3/15/2024",
+            null
+        ],
+        [
+            "3/15/24",
+            null
+        ],
+        [
+            "15/3/2024",
+            "2024-03-15"
+        ],
+        [
+            "03-15-2024",
+            null
+        ],
+        [
+            "2024/03/15",
+            "2024-03-15"
+        ],
+        [
+            "20240315",
+            "2024-03-15"
+        ],
+        [
+            "March 15, 2024",
+            "2024-03-15"
+        ],
+        [
+            "Mar 15 2024",
+            "2024-03-15"
+        ],
+        [
+            "15-Mar-2024",
+            "2024-03-15"
+        ],
+        [
+            "15 March 2024",
+            "2024-03-15"
+        ],
+        [
+            "Sept 5, 2023",
+            "2023-09-05"
+        ],
+        [
+            "sep 5th, 2023",
+            "2023-09-05"
+        ],
+        [
+            "45000",
+            "2023-03-15"
+        ],
+        [
+            "19999",
+            null
+        ],
+        [
+            "2024-02-30",
+            null
+        ],
+        [
+            "13/13/2024",
+            null
+        ],
+        [
+            "2/29/2023",
+            null
+        ],
+        [
+            "2/29/2024",
+            null
+        ],
+        [
+            "1/2/99",
+            "1999-02-01"
+        ],
+        [
+            "1/2/30",
+            "1930-02-01"
+        ],
+        [
+            "1/2/26",
+            "2026-02-01"
+        ],
+        [
+            "1/2/27",
+            "1927-02-01"
+        ],
+        [
+            "2024-03-15 14:30",
+            "2024-03-15"
+        ],
+        [
+            "2024-03-15T14:30:00Z",
+            "2024-03-15"
+        ],
+        [
+            "3/15/2024 2:30 PM",
+            null
+        ],
+        [
+            "3/15/2024 12:00:00 AM",
+            null
+        ],
+        [
+            "2024-03-15T00:00:00.000+00:00",
+            "2024-03-15"
+        ],
+        [
+            "",
+            null
+        ],
+        [
+            "yesterday",
+            null
+        ],
+        [
+            "2024-3-5",
+            "2024-03-05"
+        ],
+        [
+            "5.3.2024",
+            "2024-03-05"
+        ],
+        [
+            "1899-01-01",
+            null
+        ],
+        [
+            "2201-01-01",
+            null
+        ],
+        [
+            "December 2024",
+            null
+        ],
+        [
+            "12/2024",
+            null
+        ],
+        [
+            "2024",
+            null
+        ],
+        [
+            "3/15",
+            null
+        ],
+        [
+            "15 Mar 24",
+            "2024-03-15"
+        ],
+        [
+            "3/15/2024\n",
+            null
+        ]
+    ],
+    "boolean": [
+        [
+            "yes",
+            true
+        ],
+        [
+            "Y",
+            true
+        ],
+        [
+            "TRUE",
+            true
+        ],
+        [
+            "t",
+            true
+        ],
+        [
+            "1",
+            true
+        ],
+        [
+            "x",
+            true
+        ],
+        [
+            "X",
+            true
+        ],
+        [
+            "on",
+            true
+        ],
+        [
+            "checked",
+            true
+        ],
+        [
+            "✓",
+            true
+        ],
+        [
+            "no",
+            false
+        ],
+        [
+            "N",
+            false
+        ],
+        [
+            "false",
+            false
+        ],
+        [
+            "0",
+            false
+        ],
+        [
+            "off",
+            false
+        ],
+        [
+            "",
+            null
+        ],
+        [
+            "maybe",
+            null
+        ],
+        [
+            " Yes ",
+            true
+        ],
+        [
+            "2",
+            null
+        ],
+        [
+            "unchecked",
+            false
+        ],
+        [
+            "Yes.",
+            null
+        ]
+    ],
+    "payment_method": [
+        [
+            "Check",
+            "check"
+        ],
+        [
+            "check",
+            "check"
+        ],
+        [
+            "CHK",
+            "check"
+        ],
+        [
+            "Personal Check",
+            "check"
+        ],
+        [
+            "Credit Card",
+            "card"
+        ],
+        [
+            "credit-card",
+            "card"
+        ],
+        [
+            "Visa",
+            "card"
+        ],
+        [
+            "AMEX",
+            "card"
+        ],
+        [
+            "ACH",
+            "ach"
+        ],
+        [
+            "EFT",
+            "ach"
+        ],
+        [
+            "Bank Transfer",
+            "ach"
+        ],
+        [
+            "Cash",
+            "cash"
+        ],
+        [
+            "DAF",
+            "daf"
+        ],
+        [
+            "Donor Advised Fund",
+            "daf"
+        ],
+        [
+            "Stock",
+            "stock"
+        ],
+        [
+            "Securities",
+            "stock"
+        ],
+        [
+            "In-Kind",
+            "in_kind"
+        ],
+        [
+            "in_kind",
+            "in_kind"
+        ],
+        [
+            "Gift in Kind",
+            "in_kind"
+        ],
+        [
+            "Other",
+            "other"
+        ],
+        [
+            "PayPal",
+            "other"
+        ],
+        [
+            "Venmo",
+            "other"
+        ],
+        [
+            "Online",
+            "other"
+        ],
+        [
+            "Wire",
+            "ach"
+        ],
+        [
+            "Money Order",
+            "check"
+        ],
+        [
+            "Crypto",
+            "other"
+        ],
+        [
+            "Bitcoin",
+            null
+        ],
+        [
+            "Pledge",
+            null
+        ],
+        [
+            "",
+            null
+        ],
+        [
+            "card",
+            "card"
+        ],
+        [
+            "ach",
+            "ach"
+        ],
+        [
+            "In Kind",
+            "in_kind"
+        ],
+        [
+            "IRA",
+            null
+        ],
+        [
+            "Payroll",
+            null
+        ]
+    ],
+    "key": [
+        [
+            "First Name",
+            "firstname"
+        ],
+        [
+            "first_name",
+            "firstname"
+        ],
+        [
+            "FirstName",
+            "firstname"
+        ],
+        [
+            " E-mail  Address ",
+            "emailaddress"
+        ],
+        [
+            "Zip/Postal Code",
+            "zippostalcode"
+        ],
+        [
+            "Montréal",
+            "montréal"
+        ],
+        [
+            "Straße 5",
+            "straße5"
+        ],
+        [
+            "ID#",
+            "id"
+        ],
+        [
+            "",
+            ""
+        ],
+        [
+            "年月日",
+            "年月日"
+        ]
+    ],
+    "country": [
+        [
+            "US",
+            "US"
+        ],
+        [
+            "us",
+            "US"
+        ],
+        [
+            "USA",
+            "US"
+        ],
+        [
+            "United States",
+            "US"
+        ],
+        [
+            "U.S.A.",
+            "US"
+        ],
+        [
+            "Canada",
+            "CA"
+        ],
+        [
+            "UK",
+            "UK"
+        ],
+        [
+            "England",
+            "GB"
+        ],
+        [
+            "Deutschland",
+            null
+        ],
+        [
+            "Germany",
+            "DE"
+        ],
+        [
+            "",
+            null
+        ],
+        [
+            "XX",
+            "XX"
+        ],
+        [
+            "usa.",
+            "US"
+        ],
+        [
+            "Puerto Rico",
+            "PR"
+        ],
+        [
+            "CAN",
+            null
+        ]
+    ],
+    "postal_code": [
+        [
+            [
+                "2134",
+                "US"
+            ],
+            "02134"
+        ],
+        [
+            [
+                "02134",
+                "US"
+            ],
+            "02134"
+        ],
+        [
+            [
+                "21341234",
+                "US"
+            ],
+            "02134-1234"
+        ],
+        [
+            [
+                "2134-1234",
+                "US"
+            ],
+            "02134-1234"
+        ],
+        [
+            [
+                "02134-1234",
+                "US"
+            ],
+            "02134-1234"
+        ],
+        [
+            [
+                "K1A 0B1",
+                "CA"
+            ],
+            "K1A 0B1"
+        ],
+        [
+            [
+                "123",
+                "US"
+            ],
+            "00123"
+        ],
+        [
+            [
+                "12",
+                "US"
+            ],
+            "12"
+        ],
+        [
+            [
+                "1234",
+                "CA"
+            ],
+            "1234"
+        ],
+        [
+            [
+                " 90210 ",
+                "US"
+            ],
+            "90210"
+        ],
+        [
+            [
+                "902101234",
+                "US"
+            ],
+            "902101234"
+        ]
+    ],
+    "name": [
+        [
+            "Ada Lovelace",
+            {
+                "first": "Ada",
+                "last": "Lovelace"
+            }
+        ],
+        [
+            "Lovelace, Ada",
+            {
+                "first": "Ada",
+                "last": "Lovelace"
+            }
+        ],
+        [
+            "Ada",
+            {
+                "first": null,
+                "last": "Ada"
+            }
+        ],
+        [
+            "",
+            {
+                "first": null,
+                "last": null
+            }
+        ],
+        [
+            "Mary Ann Evans",
+            {
+                "first": "Mary Ann",
+                "last": "Evans"
+            }
+        ],
+        [
+            "Evans, Mary Ann",
+            {
+                "first": "Mary Ann",
+                "last": "Evans"
+            }
+        ],
+        [
+            " Ada  Lovelace ",
+            {
+                "first": "Ada",
+                "last": "Lovelace"
+            }
+        ],
+        [
+            "de la Cruz, Juan",
+            {
+                "first": "Juan",
+                "last": "de la Cruz"
+            }
+        ],
+        [
+            ",",
+            {
+                "first": null,
+                "last": null
+            }
+        ]
+    ],
+    "date_order": [
+        [
+            [
+                "3/15/2024",
+                "4/1/2024"
+            ],
+            "mdy"
+        ],
+        [
+            [
+                "15/3/2024",
+                "1/4/2024"
+            ],
+            "dmy"
+        ],
+        [
+            [
+                "1/2/2024",
+                "3/4/2024"
+            ],
+            null
+        ],
+        [
+            [
+                "15/3/2024",
+                "3/15/2024"
+            ],
+            null
+        ],
+        [
+            [
+                "2024-03-15"
+            ],
+            null
+        ],
+        [
+            [],
+            null
+        ]
+    ],
+    "suggest": [
+        [
+            "constituents",
+            [
+                "Donor ID",
+                "First Name",
+                "Last Name",
+                "Email",
+                "Work Email",
+                "Home Phone",
+                "Mobile",
+                "Address",
+                "City",
+                "State",
+                "Zip",
+                "Deceased"
+            ],
+            {
+                "0": "legacy_id",
+                "1": "first_name",
+                "2": "last_name",
+                "3": "email",
+                "4": "other_emails",
+                "5": "phone",
+                "6": "other_phones",
+                "7": "address_line1",
+                "8": "city",
+                "9": "region",
+                "10": "postal_code",
+                "11": "deceased"
+            }
+        ],
+        [
+            "constituents",
+            [
+                "ID",
+                "Name",
+                "Organization",
+                "Type",
+                "Email 1",
+                "Email 2",
+                "Phone 1",
+                "Phone 2",
+                "Street",
+                "Apt",
+                "Postal Code",
+                "Country"
+            ],
+            {
+                "0": "legacy_id",
+                "1": "full_name",
+                "2": "organization_name",
+                "3": "type",
+                "4": "email",
+                "5": "other_emails",
+                "6": "phone",
+                "7": "other_phones",
+                "8": "address_line1",
+                "9": "address_line2",
+                "10": "postal_code",
+                "11": "country"
+            }
+        ],
+        [
+            "constituents",
+            [
+                "Constituent Number",
+                "Title",
+                "Given Name",
+                "Surname",
+                "Spouse",
+                "Do Not Mail",
+                "No Email",
+                "Household ID",
+                "Notes"
+            ],
+            {
+                "0": "legacy_id",
+                "1": "prefix",
+                "2": "first_name",
+                "3": "last_name",
+                "5": "do_not_mail",
+                "6": "do_not_email",
+                "7": "household_key"
+            }
+        ],
+        [
+            "constituents",
+            [
+                "legacy_id",
+                "first_name",
+                "last_name",
+                "email",
+                "other_emails",
+                "postal_code"
+            ],
+            {
+                "0": "legacy_id",
+                "1": "first_name",
+                "2": "last_name",
+                "3": "email",
+                "4": "other_emails",
+                "5": "postal_code"
+            }
+        ],
+        [
+            "gifts",
+            [
+                "Gift ID",
+                "Donor ID",
+                "Date",
+                "Amount",
+                "Fund",
+                "Campaign",
+                "Payment Type",
+                "Gift Type",
+                "Check Number",
+                "Notes"
+            ],
+            {
+                "0": "legacy_gift_id",
+                "1": "constituent_legacy_id",
+                "2": "gift_date",
+                "3": "amount",
+                "4": "fund",
+                "5": "campaign",
+                "6": "payment_method",
+                "8": "check_number",
+                "9": "memo"
+            }
+        ],
+        [
+            "gifts",
+            [
+                "Transaction ID",
+                "Account Number",
+                "Gift Date",
+                "Gift Amount",
+                "Appeal",
+                "Method",
+                "Reference",
+                "Soft Credit To",
+                "Soft Credit Amount",
+                "Refund Of"
+            ],
+            {
+                "0": "legacy_gift_id",
+                "1": "constituent_legacy_id",
+                "2": "gift_date",
+                "3": "amount",
+                "4": "campaign",
+                "5": "payment_method",
+                "6": "check_number",
+                "7": "soft_credit_legacy_id",
+                "8": "soft_credit_amount",
+                "9": "refund_of_legacy_gift_id"
+            }
+        ],
+        [
+            "gifts",
+            [
+                "Email",
+                "First Name",
+                "Last Name",
+                "Donation",
+                "Donation Date",
+                "Designation",
+                "Anonymous",
+                "Acknowledged",
+                "FMV",
+                "Currency"
+            ],
+            {
+                "0": "email",
+                "1": "first_name",
+                "2": "last_name",
+                "3": "amount",
+                "4": "gift_date",
+                "5": "fund",
+                "6": "anonymous",
+                "7": "acknowledged",
+                "8": "fair_market_value",
+                "9": "currency"
+            }
+        ],
+        [
+            "gifts",
+            [
+                "Id",
+                "Total",
+                "Received",
+                "Type",
+                "Fund ID",
+                "Campaign ID",
+                "Comment",
+                "Description",
+                "Deductible Amount"
+            ],
+            {
+                "0": "legacy_gift_id",
+                "1": "amount",
+                "2": "gift_date",
+                "3": "payment_method",
+                "4": "fund_legacy_id",
+                "5": "campaign_legacy_id",
+                "6": "memo",
+                "7": "asset_description",
+                "8": "tax_deductible"
+            }
+        ],
+        [
+            "funds",
+            [
+                "Fund ID",
+                "Fund",
+                "Code",
+                "GL Account",
+                "Type",
+                "Status",
+                "Notes"
+            ],
+            {
+                "0": "legacy_id",
+                "1": "name",
+                "2": "code",
+                "3": "gl_code",
+                "4": "restriction",
+                "5": "active",
+                "6": "description"
+            }
+        ],
+        [
+            "funds",
+            [
+                "Name",
+                "Restricted",
+                "Inactive",
+                "Purpose"
+            ],
+            {
+                "0": "name",
+                "1": "restriction",
+                "2": "archived",
+                "3": "description"
+            }
+        ],
+        [
+            "campaigns",
+            [
+                "Appeal ID",
+                "Appeal",
+                "Appeal Code",
+                "Start Date",
+                "End Date",
+                "Goal",
+                "Parent Campaign"
+            ],
+            {
+                "0": "legacy_id",
+                "1": "name",
+                "2": "code",
+                "3": "starts_on",
+                "4": "ends_on",
+                "5": "goal",
+                "6": "parent"
+            }
+        ],
+        [
+            "campaigns",
+            [
+                "Campaign",
+                "Starts",
+                "Ends",
+                "Target",
+                "Status"
+            ],
+            {
+                "0": "name",
+                "1": "starts_on",
+                "2": "ends_on",
+                "3": "goal",
+                "4": "active"
+            }
+        ],
+        [
+            "notes",
+            [
+                "Note ID",
+                "Donor ID",
+                "Date",
+                "Type",
+                "Subject",
+                "Note"
+            ],
+            {
+                "0": "legacy_id",
+                "1": "constituent_legacy_id",
+                "2": "occurred_on",
+                "3": "type",
+                "4": "subject",
+                "5": "body"
+            }
+        ],
+        [
+            "notes",
+            [
+                "Email",
+                "Contact Date",
+                "Channel",
+                "Summary",
+                "Details",
+                "Created"
+            ],
+            {
+                "0": "email",
+                "1": "occurred_on",
+                "2": "type",
+                "3": "subject",
+                "4": "body"
+            }
+        ]
+    ]
+}

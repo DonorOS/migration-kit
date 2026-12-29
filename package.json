@@ -1,0 +1,35 @@
+{
+    "name": "@donoros/migration-kit",
+    "version": "0.1.0",
+    "description": "Turns the files another donor system exports into the files DonorOS imports, and shows that nothing was lost on the way.",
+    "license": "MIT",
+    "type": "module",
+    "bin": {
+        "donoros-migrate": "bin/donoros-migrate.js"
+    },
+    "exports": {
+        ".": "./src/index.js"
+    },
+    "files": [
+        "bin",
+        "src",
+        "spec/donoros-import.json",
+        "agent",
+        "docs"
+    ],
+    "scripts": {
+        "test": "node --test \"test/**/*.test.js\"",
+        "check": "tsc --project jsconfig.json"
+    },
+    "engines": {
+        "node": ">=20"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/DonorOS/migration-kit.git"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.12",
+        "typescript": "^7.1.2"
+    }
+}

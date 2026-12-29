@@ -1,0 +1,186 @@
+{
+    "kit": 1,
+    "source": { "name": "The development office's gift log, a spreadsheet" },
+    "settings": { "currency": "USD", "date_order": "mdy" },
+    "define": {
+        "donor_id": { "id": ["Donor", "Email"], "prefix": "C-" },
+        "gift_key": {
+            "when": { "col": "Check #", "blank": false },
+            "then": { "id": ["Donor", "Check #"] },
+            "else": { "id": ["Donor", "Date", "Amount"], "same": "numbered" }
+        },
+        "is_organization": { "col": "Donor", "in": ["Harbor Hardware", "Anonymous"] },
+        "is_couple": { "col": "Donor", "matches": " (&|and) ", "flags": "i" }
+    },
+    "inputs": {
+        "log": {
+            "file": "gift-log.csv",
+            "amount": "Amount",
+            "leave_out": [
+                { "when": { "col": "Date", "blank": true }, "reason": "The spreadsheet's own total row, which is not a gift." }
+            ]
+        }
+    },
+    "outputs": [
+        {
+            "kind": "funds",
+            "from": "log",
+            "distinct": ["name"],
+            "fields": { "name": "Fund" }
+        },
+        {
+            "kind": "constituents",
+            "from": "log",
+            "distinct": ["legacy_id"],
+            "fields": {
+                "email": { "if_valid": "email", "from": "Email" },
+                "address_line1": "Street",
+                "city": "City",
+                "region": "State",
+                "postal_code": "Zip"
+            },
+            "each": [
+                {
+                    "when": { "col": "Donor", "in": ["Harbor Hardware", "Anonymous"] },
+                    "fields": {
+                        "legacy_id": { "ref": "donor_id" },
+                        "type": { "value": "organization" },
+                        "organization_name": { "map": "Donor", "to": { "Anonymous": "Anonymous donors" }, "else": "keep" }
+                    }
+                },
+                {
+                    "when": { "not": { "any": [{ "col": "Donor", "in": ["Harbor Hardware", "Anonymous"] }, { "col": "Donor", "matches": " (&|and) ", "flags": "i" }] } },
+                    "fields": {
+                        "legacy_id": { "ref": "donor_id" },
+                        "type": { "value": "individual" },
+                        "full_name": "Donor"
+                    }
+                },
+                {
+                    "when": { "col": "Donor", "matches": " (&|and) ", "flags": "i" },
+                    "fields": {
+                        "legacy_id": { "ref": "donor_id" },
+                        "household_key": { "ref": "donor_id" },
+                        "type": { "value": "individual" },
+                        "first_name": { "match": "Donor", "pattern": "^(\\S+) (?:&|and) ", "group": 1, "flags": "i" },
+                        "last_name": { "split": "Donor", "by": " ", "take": -1 }
+                    }
+                },
+                {
+                    "when": { "col": "Donor", "matches": " (&|and) ", "flags": "i" },
+                    "fields": {
+                        "legacy_id": { "join": [{ "ref": "donor_id" }, { "value": "2" }], "with": "-" },
+                        "household_key": { "ref": "donor_id" },
+                        "type": { "value": "individual" },
+                        "first_name": { "match": "Donor", "pattern": " (?:&|and) (\\S+) ", "group": 1, "flags": "i" },
+                        "last_name": { "split": "Donor", "by": " ", "take": -1 },
+                        "email": { "value": "" }
+                    }
+                }
+            ]
+        },
+        {
+            "kind": "gifts",
+            "from": "log",
+            "where": { "col": "Amount", "amount": "negative" },
+            "name": "returned checks",
+            "fields": {
+                "legacy_gift_id": { "join": [{ "value": "R" }, { "ref": "gift_key" }], "with": "-" },
+                "refund_of_legacy_gift_id": { "join": [{ "value": "G" }, { "ref": "gift_key" }], "with": "-" },
+                "amount": "Amount",
+                "gift_date": "Date",
+                "memo": "Comments"
+            }
+        },
+        {
+            "kind": "gifts",
+            "from": "log",
+            "where": { "not": { "col": "Amount", "amount": "negative" } },
+            "name": "gifts",
+            "fields": {
+                "legacy_gift_id": { "join": [{ "value": "G" }, { "ref": "gift_key" }], "with": "-" },
+                "constituent_legacy_id": { "ref": "donor_id" },
+                "amount": "Amount",
+                "gift_date": "Date",
+                "fund": "Fund",
+                "payment_method": { "map": "Paid By", "to": { "Online": "other" }, "else": "keep" },
+                "check_number": "Check #",
+                "memo": "Comments",
+                "anonymous": { "when": { "col": "Donor", "is": "Anonymous" }, "then": { "value": "yes" } },
+                "acknowledged": { "value": "yes" }
+            }
+        }
+    ],
+    "decisions": [
+        {
+            "id": "ids",
+            "question": "The gift log has no IDs. What should each donor's and each gift's ID be made from?",
+            "evidence": "No column is an ID. Donor and Email together are the same on every row for the same donor.",
+            "options": [
+                { "key": "derive", "label": "Make each donor's ID from the name and email address, and each gift's from its donor and check number, or its donor, date, and amount where there is no check." },
+                { "key": "add-column", "label": "Add ID columns to the spreadsheet by hand first." }
+            ],
+            "choice": "derive"
+        },
+        {
+            "id": "couples",
+            "question": "One row names two people, as a couple would be written. What becomes of them?",
+            "evidence": "Donor holds \" & \" on 1 row.",
+            "options": [
+                { "key": "split", "label": "Two people in one household. The gift is the first person's, and the second has no email address of their own." },
+                { "key": "set-aside", "label": "Set the row aside, to be split by hand." }
+            ],
+            "choice": "split"
+        },
+        {
+            "id": "organizations",
+            "question": "Which donors are organizations and not people?",
+            "evidence": "The log has no column that says. Its keeper named two: a business, and the name the log gives to cash from the collection plate.",
+            "options": [
+                { "key": "listed", "label": "The two the keeper named. Everyone else is a person." },
+                { "key": "none", "label": "Bring every donor in as a person, and correct them in DonorOS." }
+            ],
+            "choice": "listed"
+        },
+        {
+            "id": "plate-cash",
+            "question": "Cash from the collection plate is logged under \"Anonymous\". DonorOS records every gift against a donor. Who is the donor?",
+            "evidence": "1 row.",
+            "options": [
+                { "key": "one-record", "label": "One organization record named \"Anonymous donors\", with each such gift marked anonymous." },
+                { "key": "leave-out", "label": "Leave these gifts out." }
+            ],
+            "choice": "one-record"
+        },
+        {
+            "id": "returned-check",
+            "question": "A negative amount carries the check number of an earlier gift from the same donor. Is it a refund of that gift?",
+            "evidence": "Amount is negative on 1 row, and its Check # is on one earlier row of the same donor.",
+            "options": [
+                { "key": "refund", "label": "Yes: a refund of the gift with the same donor and check number." },
+                { "key": "leave-out", "label": "Leave it out, and enter it by hand." }
+            ],
+            "choice": "refund"
+        },
+        {
+            "id": "bad-email",
+            "question": "An email address that is not an address would hold its whole row back. Bring the donor in without it?",
+            "evidence": "Email is filled on 9 rows, and 1 is not an address.",
+            "options": [
+                { "key": "blank", "label": "Yes: leave the address blank, and count how many were left so." },
+                { "key": "set-aside", "label": "No: set those rows aside to correct by hand." }
+            ],
+            "choice": "blank"
+        },
+        {
+            "id": "acknowledged",
+            "question": "Were these gifts thanked and receipted before now?",
+            "evidence": "The log has no column that says.",
+            "options": [
+                { "key": "yes", "label": "Yes. Mark every gift as already acknowledged, so that DonorOS asks for no receipt." },
+                { "key": "no", "label": "No. Leave them for DonorOS to receipt." }
+            ],
+            "choice": "yes"
+        }
+    ]
+}

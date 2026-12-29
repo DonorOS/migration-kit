@@ -1,0 +1,14 @@
+Gift ID,Constituent ID,Gift Date,Amount,Gift Type,Fund Code,Appeal,Pay Method,Reference,Adjusts Gift,Soft Credit ID,Anonymous,Receipted
+G-5001,1001,01/15/2023,100.00,Gift,GEN,Spring Appeal 2023,Check,1041,,,N,Y
+G-5002,1002,02/01/2023,"1,000.00",Pledge,BLDG,Capital Campaign,,,,,N,N
+G-5003,1002,02/20/2023,250.00,Pledge Payment,BLDG,Capital Campaign,Credit Card,,,,N,Y
+G-5004,1003,03/03/2023,300.00,Gift,GEN,Spring Appeal 2023,ACH,,,,N,Y
+G-5004,1003,03/03/2023,200.00,Gift,YTH,Spring Appeal 2023,ACH,,,,N,Y
+G-5005,1007,04/10/2023,"5,000.00",Gift,YTH,,DAF,,,1001,N,Y
+G-5006,1001,05/05/2023,100.00,Refund,GEN,,Check,,G-5001,,N,N
+G-5007,1005,06/01/2023,75.00,Gift,GEN,Year End 2023,Cash,,,,N,Y
+G-5008,1006,07/04/2023,60.00,Gift,GEN,Year End 2023,Bitcoin,,,,N,Y
+G-5009,1004,12/31/2023,150.00,Gift,SCH,Year End 2023,Check,2201,,,Y,Y
+G-5010,1001,13/01/2024,40.00,Gift,GEN,,Cash,,,,N,N
+G-5011,1002,01/20/2024,250.00,Pledge Payment,BLDG,Capital Campaign,Credit Card,,,,N,Y
+G-5012,9999,02/02/2024,35.00,Gift,GEN,,Cash,,,,N,N

@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { manifestSha } from '../src/node/cli.js';
+
+const BIN = fileURLToPath(new URL('../bin/donoros-migrate.js', import.meta.url));
+const EXAMPLE = fileURLToPath(new URL('../examples/crm-export/', import.meta.url));
+
+/**
+ * Runs the command as an AI's shell would: with no terminal attached.
+ */
+function kit(cwd, ...args) {
+    const done = spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: 'utf8' });
+
+    return { code: done.status, out: done.stdout, err: done.stderr };
+}
+
+test('a migration from first file to report, with approval a person\'s to give', (t) => {
+    const home = mkdtempSync(join(tmpdir(), 'kit-'));
+    t.after(() => rmSync(home, { recursive: true }));
+
+    const desk = join(home, 'move');
+    const records = join(home, 'move-records');
+
+    assert.equal(kit(home, 'init', 'move').code, 0);
+    assert.ok(existsSync(join(desk, 'AGENTS.md')));
+    assert.deepEqual(JSON.parse(readFileSync(join(desk, 'kit.json'), 'utf8')), { kit: 1, records: '../move-records' });
+    assert.match(kit(home, 'init', 'move').err, /already a desk/);
+    assert.match(kit(desk, 'profile').err, /There are no files/);
+
+    cpSync(join(EXAMPLE, 'exports'), join(records, 'exports'), { recursive: true });
+
+    const profiled = kit(desk, 'profile');
+    assert.equal(profiled.code, 0);
+    assert.match(profiled.out, /constituents\.csv: 7 rows, 22 columns\. Looks like: constituents\.\n/);
+    assert.match(profiled.out, /Never carried \(card, bank, or government-ID details\): "Card Last 4", "Card Expires"/);
+
+    // Nothing the desk holds names a donor.
+    const deskText = () => readdirSync(desk, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8')).join('\n');
+    for (const secret of ['Okafor', 'Lindqvist', 'marisol@', '555-01', 'Alder St', '4242']) {
+        assert.ok(!deskText().includes(secret), `the desk holds "${secret}" after the profile`);
+    }
+
+    assert.equal(kit(desk, 'draft').code, 0);
+    assert.match(kit(desk, 'draft').err, /There is a manifest already/);
+    // The draft leaves open what the files cannot settle, and nothing is checked until a person has answered.
+    assert.match(kit(desk, 'check').err, /settings\.date_order: Say which comes first in the dates of these files/);
+    assert.match(kit(desk, 'decisions').out, /is 3\/4\/2024 the 4th of March or the 3rd of April\?[^]*Not answered yet/);
+
+    cpSync(join(EXAMPLE, 'manifest.json'), join(desk, 'manifest.json'));
+
+    const checked = kit(desk, 'check');
+    assert.equal(checked.code, 0);
+    assert.match(checked.out, /net \$6,150\.00/);
+    assert.match(checked.out, /Nothing holds the build back/);
+    assert.deepEqual(readdirSync(join(records, 'ready')), []);
+
+    // No file is written before a person approves, and no command run without a terminal can approve.
+    assert.match(kit(desk, 'build').err, /has not been approved/);
+    const approving = kit(desk, 'approve');
+    assert.equal(approving.code, 1);
+    assert.match(approving.err, /Approval is a person's to give/);
+    assert.ok(!existsSync(join(records, 'approval.json')));
+
+    const manifest = JSON.parse(readFileSync(join(desk, 'manifest.json'), 'utf8'));
+    const approval = {
+        approved_by: 'A Person',
+        approved_at: '2026-12-29T12:00:00.000Z',
+        manifest_sha256: manifestSha(manifest),
+        files: Object.fromEntries(JSON.parse(readFileSync(join(desk, 'profile.json'), 'utf8')).files.map((file) => [file.name.replace('.csv', ''), file.sha256])),
+    };
+    // The approval is kept with the records, where an AI working at the desk is told not to go.
+    writeFileSync(join(records, 'approval.json'), JSON.stringify(approval));
+
+    const built = kit(desk, 'build');
+    assert.equal(built.code, 0, built.err);
+    assert.deepEqual(readdirSync(join(records, 'ready')), ['1-funds-01.csv', '2-campaigns-01.csv', '3-constituents-01.csv', '4-gifts-01.csv']);
+    assert.deepEqual(readdirSync(join(records, 'set-aside')), ['constituents.csv', 'gifts.csv']);
+    assert.match(readFileSync(join(records, 'ready/4-gifts-01.csv'), 'utf8'), /^constituent_legacy_id,legacy_gift_id,amount,/);
+
+    const report = readFileSync(join(desk, 'report/reconciliation.md'), 'utf8');
+    assert.match(report, /Approved by A Person on 2026-12-29/);
+    assert.match(report, /\| Net \|  \| \$6,150\.00 \|/);
+    assert.match(readFileSync(join(desk, 'report/reconciliation.html'), 'utf8'), /<td class="n">\$6,150\.00<\/td>/);
+
+    for (const secret of ['Okafor', 'Lindqvist', 'marisol@', '555-01', 'Alder St', '4242']) {
+        assert.ok(!deskText().includes(secret), `the desk holds "${secret}" after the build`);
+    }
+
+    // The approval holds for that mapping and those files, and no other.
+    manifest.decisions[0].why = 'Changed after approval.';
+    writeFileSync(join(desk, 'manifest.json'), JSON.stringify(manifest));
+    assert.match(kit(desk, 'build').err, /have changed since they were approved/);
+
+    cpSync(join(EXAMPLE, 'manifest.json'), join(desk, 'manifest.json'));
+    assert.equal(kit(desk, 'build').code, 0);
+    writeFileSync(join(records, 'exports/funds.csv'), `${readFileSync(join(records, 'exports/funds.csv'), 'utf8')}NEW,New Fund,4400,No,Active\n`);
+    assert.match(kit(desk, 'build').err, /have changed since they were approved/);
+});
+
+test('a manifest has the same fingerprint however it is laid out', () => {
+    assert.equal(manifestSha({ a: 1, b: [{ c: 2, d: 3 }] }), manifestSha(JSON.parse('{ "b": [ { "d": 3, "c": 2 } ],\n "a": 1 }')));
+    assert.notEqual(manifestSha({ a: 1 }), manifestSha({ a: 2 }));
+});
+
+test('the command explains itself, and a command run outside a desk says so', (t) => {
+    const elsewhere = mkdtempSync(join(tmpdir(), 'kit-'));
+    t.after(() => rmSync(elsewhere, { recursive: true }));
+
+    assert.match(kit(elsewhere).out, /donoros-migrate init <folder>/);
+    assert.match(kit(elsewhere, 'check').err, /This is not a desk/);
+    assert.match(kit(elsewhere, 'fields', 'gifts').out, /refund_of_legacy_gift_id/);
+    assert.match(kit(elsewhere, 'help', 'manifest').out, /^# Writing a manifest/);
+    assert.equal(kit(elsewhere, 'nonsense').code, 1);
+});

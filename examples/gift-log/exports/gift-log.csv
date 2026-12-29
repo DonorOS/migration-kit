@@ -1,0 +1,15 @@
+Date,Donor,Email,Street,City,State,Zip,Amount,Fund,Paid By,Check #,Comments
+1/5/2024,"Okafor, Marisol",marisol@example.org,12 Alder St,Springfield,MA,01101,$250.00,General,Check,1041,
+1/5/2024,Teodor Lindqvist,,88 Birch Ave,Springfield,MA,1102,$50.00,General,Cash,,
+1/19/2024,Sam & Pat Rivera,rivera.family@example.org,5 Cedar Ct,Holyoke,MA,01040,"$1,200.00",Building,Check,2210,For the new roof
+2/2/2024,"Okafor, Marisol",marisol@example.org,12 Alder St,Springfield,MA,01101,$250.00,General,Check,1055,
+2/14/2024,Harbor Hardware,accounts@harborhardware.example,400 Dock Rd,Chicopee,MA,01013,$500.00,Youth Programs,Visa,,Sponsor of the spring league
+2/14/2024,Teodor Lindqvist,,88 Birch Ave,Springfield,MA,1102,$50.00,General,Cash,,
+2/14/2024,Teodor Lindqvist,,88 Birch Ave,Springfield,MA,1102,$50.00,General,Cash,,
+
+3/1/2024,Ines Varga,ines.varga@example.org,,,,,$75,Youth programs,Online,,
+3/9/2024,"Okafor, Marisol",marisol@example.org,12 Alder St,Springfield,MA,01101,($250.00),General,Check,1055,Check returned by the bank
+3/20/2024,Anonymous,,,,,,$20.00,General,Cash,,Collection plate
+4/2/2024,Ines Varga,ines.varga@example.org,,,,,seventy-five,Youth Programs,Online,,
+4/30/2024,Jun Castellanos,jun at example.org,9 Dogwood Ln,Springfield,MA,01103,$100.00,Scholarship,Stock,,10 shares of a mutual fund
+,,,,,,TOTAL,"$2,295.00",,,,

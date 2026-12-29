@@ -1,0 +1,165 @@
+{
+    "kit": 1,
+    "source": { "name": "A donor database, exported as one file for each kind of record" },
+    "settings": { "currency": "USD", "date_order": "mdy" },
+    "inputs": {
+        "funds": { "file": "funds.csv" },
+        "constituents": {
+            "file": "constituents.csv",
+            "unused": {
+                "Date Added": "When the record was made in the old system. DonorOS has no field for it."
+            }
+        },
+        "gifts": {
+            "file": "gifts.csv",
+            "amount": "Amount",
+            "leave_out": [
+                { "when": { "col": "Gift Type", "is": "Pledge" }, "reason": "A pledge is a promise and not a gift. Its payments come over as gifts." }
+            ]
+        }
+    },
+    "outputs": [
+        {
+            "kind": "funds",
+            "from": "funds",
+            "fields": {
+                "legacy_id": "Fund Code",
+                "code": "Fund Code",
+                "name": "Fund Name",
+                "gl_code": "GL Account",
+                "restriction": "Restricted",
+                "active": "Status"
+            }
+        },
+        {
+            "kind": "campaigns",
+            "from": "gifts",
+            "distinct": ["name"],
+            "fields": { "name": "Appeal" }
+        },
+        {
+            "kind": "constituents",
+            "from": "constituents",
+            "fields": {
+                "type": "Record Type",
+                "last_name": "Last Name",
+                "organization_name": "Organization",
+                "household_key": { "when": { "col": "Spouse First Name", "blank": false }, "then": "Constituent ID" },
+                "address_line1": "Address 1",
+                "address_line2": "Address 2",
+                "city": "City",
+                "region": "State",
+                "postal_code": "ZIP",
+                "country": "Country",
+                "do_not_mail": "No Mail",
+                "deceased": "Deceased"
+            },
+            "each": [
+                {
+                    "fields": {
+                        "legacy_id": "Constituent ID",
+                        "prefix": "Title",
+                        "first_name": "First Name",
+                        "email": { "if_valid": "email", "from": "Email" },
+                        "other_emails": "Alt Email",
+                        "phone": "Home Phone",
+                        "other_phones": "Cell"
+                    }
+                },
+                {
+                    "when": { "col": "Spouse First Name", "blank": false },
+                    "fields": {
+                        "legacy_id": { "join": ["Constituent ID", { "value": "2" }], "with": "-" },
+                        "first_name": "Spouse First Name",
+                        "deceased": { "value": "" }
+                    }
+                }
+            ]
+        },
+        {
+            "kind": "gifts",
+            "from": "gifts",
+            "fields": {
+                "legacy_gift_id": "Gift ID",
+                "constituent_legacy_id": "Constituent ID",
+                "gift_date": "Gift Date",
+                "amount": {
+                    "when": { "col": "Gift Type", "is": "Refund" },
+                    "then": { "amount": "Amount", "sign": "negative" },
+                    "else": "Amount"
+                },
+                "refund_of_legacy_gift_id": "Adjusts Gift",
+                "fund_legacy_id": "Fund Code",
+                "campaign": "Appeal",
+                "payment_method": "Pay Method",
+                "check_number": "Reference",
+                "soft_credit_legacy_id": "Soft Credit ID",
+                "soft_credit_type": { "when": { "col": "Soft Credit ID", "blank": false }, "then": { "value": "daf_advisor" } },
+                "anonymous": "Anonymous",
+                "acknowledged": "Receipted"
+            }
+        }
+    ],
+    "decisions": [
+        {
+            "id": "pledges",
+            "question": "The gifts file holds pledges beside gifts. DonorOS does not import pledges. What becomes of them?",
+            "evidence": "Gift Type is \"Pledge\" on 1 row and \"Pledge Payment\" on 2.",
+            "options": [
+                { "key": "payments-only", "label": "Leave the pledges out, and bring each payment in as a gift." },
+                { "key": "stop", "label": "Stop: we need pledges, and will keep them elsewhere first." }
+            ],
+            "choice": "payments-only"
+        },
+        {
+            "id": "spouses",
+            "question": "Some records name a spouse in a column of their own. DonorOS keeps one person to a record. What becomes of the spouse?",
+            "evidence": "Spouse First Name is filled on 1 of 7 rows.",
+            "options": [
+                { "key": "second-person", "label": "A record of their own in the same household, with the same last name and address, the ID of the first with -2 after it, and no email address or phone number." },
+                { "key": "leave-out", "label": "Leave spouses out." }
+            ],
+            "choice": "second-person"
+        },
+        {
+            "id": "refunds",
+            "question": "Refunds are written as positive amounts with the type \"Refund\", and name a gift under Adjusts Gift. Are they refunds of that gift?",
+            "evidence": "Gift Type is \"Refund\" on 1 row, and Adjusts Gift is filled on the same row.",
+            "options": [
+                { "key": "refund", "label": "Yes: each becomes a negative amount that reverses the gift it names." },
+                { "key": "leave-out", "label": "Leave them out." }
+            ],
+            "choice": "refund"
+        },
+        {
+            "id": "soft-credits",
+            "question": "A gift from a foundation credits a person under Soft Credit ID. What kind of credit is it?",
+            "evidence": "Soft Credit ID is filled on 1 row, and that gift's Pay Method is \"DAF\".",
+            "options": [
+                { "key": "daf-advisor", "label": "The person advised a gift from their donor-advised fund. The fund stays the donor, as the old system had it." },
+                { "key": "other", "label": "Recognition of another kind." }
+            ],
+            "choice": "daf-advisor"
+        },
+        {
+            "id": "bad-email",
+            "question": "An email address that is not an address would hold its whole row back. Bring the donor in without it?",
+            "evidence": "Email is filled on 7 rows, and 1 is not an address.",
+            "options": [
+                { "key": "blank", "label": "Yes: leave the address blank, and count how many were left so." },
+                { "key": "set-aside", "label": "No: set those rows aside to correct by hand." }
+            ],
+            "choice": "blank"
+        },
+        {
+            "id": "card-details",
+            "question": "The constituents file holds the last four digits and the expiry of a card. Leave them behind?",
+            "evidence": "Card Last 4 and Card Expires are filled on 1 row.",
+            "options": [
+                { "key": "leave", "label": "Yes. The kit never carries them, and DonorOS keeps nothing of a card that an import brings." },
+                { "key": "stop", "label": "Stop: we rely on them." }
+            ],
+            "choice": "leave"
+        }
+    ]
+}

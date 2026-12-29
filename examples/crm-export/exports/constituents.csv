@@ -1,0 +1,8 @@
+Constituent ID,Record Type,Title,First Name,Last Name,Spouse First Name,Organization,Email,Alt Email,Home Phone,Cell,Address 1,Address 2,City,State,ZIP,Country,No Mail,Deceased,Card Last 4,Card Expires,Date Added
+1001,Individual,Ms.,Marisol,Okafor,,,marisol@example.org,m.okafor@work.example,413-555-0101,(413) 555-0144,12 Alder St,,Springfield,MA,01101,USA,N,N,4242,08/27,3/2/2015
+1002,Individual,Mr.,Teodor,Lindqvist,Greta,,teodor@example.org,,413-555-0102,,88 Birch Ave,Apt 3,Springfield,MA,01102,USA,N,N,,,6/11/2016
+1003,Organization,,,,,Harbor Hardware,accounts@harborhardware.example,,413-555-0103,,400 Dock Rd,,Chicopee,MA,01013,USA,N,N,,,1/9/2018
+1004,Individual,Dr.,Ines,Varga,,,ines.varga@example,,,,,,,,,,Y,N,,,9/30/2019
+1005,Household,,,Rivera Family,,,rivera.family@example.org,,413-555-0105,,5 Cedar Ct,,Holyoke,MA,01040,USA,N,N,,,4/4/2020
+1006,Individual,,Jun,Castellanos,,,jun@example.org,,,,9 Dogwood Ln,,Springfield,MA,01103,United States,N,Y,,,5/5/2021
+1007,Foundation,,,,,Pioneer Valley Community Fund,grants@pvcf.example,,,,1 Main St,Suite 200,Northampton,MA,01060,USA,N,N,,,2/2/2022

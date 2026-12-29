@@ -1,0 +1,5 @@
+Fund Code,Fund Name,GL Account,Restricted,Status
+GEN,General Operating,4000,No,Active
+BLDG,Building Fund,4100,Yes,Active
+YTH,Youth Programs,4200,Yes,Active
+SCH,Scholarships,4300,Temporarily Restricted,Inactive

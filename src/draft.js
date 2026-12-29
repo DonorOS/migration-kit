@@ -1,0 +1,146 @@
+/**
+ * A first manifest, written from a profile with no AI: each file becomes
+ * the kind of record its headers suggest, each column the field DonorOS
+ * itself would suggest for it, and each thing the profile cannot settle a
+ * decision left open. It is a place to start, and seldom the whole answer.
+ */
+
+import { neverCarried } from './profile.js';
+import { fieldType, LEGACY_ID } from './spec.js';
+
+/**
+ * @param {import('./profile.js').Profile} profile
+ * @param {Record<string, string>} paths The path of each file, by the name the profile gives it.
+ * @returns {any}
+ */
+export function draftManifest(profile, paths) {
+    /** @type {Record<string, any>} */
+    const inputs = {};
+    /** @type {any[]} */
+    const outputs = [];
+    /** @type {any[]} */
+    const decisions = [];
+    let dayFirst = 0;
+    let monthFirst = 0;
+    let hasDates = false;
+
+    for (const file of profile.files) {
+        const name = inputName(file.name, inputs);
+        const likely = file.likely[0];
+        inputs[name] = { file: paths[file.name] ?? file.name };
+
+        if (likely === undefined) {
+            continue;
+        }
+
+        /** @type {Record<string, string>} */
+        const fields = {};
+
+        for (const column of file.columns) {
+            const field = column.suggests[likely.kind];
+
+            if (field === undefined || neverCarried(column.header) !== null) {
+                continue;
+            }
+
+            fields[field] = column.header;
+
+            if (fieldType(likely.kind, field) === 'date' && column.dates) {
+                hasDates = true;
+                dayFirst += column.dates.day_must_be_first;
+                monthFirst += column.dates.month_must_be_first;
+            }
+
+            if (field === 'amount' && column.amounts) {
+                inputs[name].amount = column.header;
+
+                if (column.amounts.negative > 0 && !file.columns.some((other) => other.suggests.gifts === 'refund_of_legacy_gift_id')) {
+                    decisions.push({
+                        id: `negative-amounts-${name}`,
+                        question: `${column.amounts.negative} rows of ${file.name} have a negative amount, and no column says which gift each one refunds. What are they?`,
+                        evidence: `"${column.header}" holds ${column.amounts.negative} negative amounts among ${column.filled}.`,
+                        options: [
+                            { key: 'refunds', label: 'Refunds. Another column, or the person who kept the file, can say which gift each refunds.' },
+                            { key: 'corrections', label: 'Corrections to earlier entries. Leave them out, and bring each gift in at its corrected amount.' },
+                            { key: 'leave-out', label: 'Leave them out, and list them for a person to enter by hand.' },
+                        ],
+                        choice: null,
+                    });
+                }
+            }
+
+            if ((column.signals.two_people ?? 0) > 0 && (field === 'first_name' || field === 'full_name')) {
+                decisions.push({
+                    id: `two-people-${name}`,
+                    question: `${column.signals.two_people} rows of ${file.name} seem to name two people in one record, such as a couple. What becomes of them?`,
+                    evidence: `"${column.header}" holds " and " or " & " on ${column.signals.two_people} rows. DonorOS keeps one person to a record.`,
+                    options: [
+                        { key: 'split', label: 'Two people in one household, each with a record. The second has no ID of their own in the file, so one is made for them.' },
+                        { key: 'set-aside', label: 'Set them aside, to be split by hand in a spreadsheet.' },
+                    ],
+                    choice: null,
+                });
+            }
+        }
+
+        if (!(LEGACY_ID[likely.kind] in fields) && ['constituents', 'gifts', 'notes'].includes(likely.kind)) {
+            decisions.push({
+                id: `no-ids-${name}`,
+                question: `${file.name} has no column of IDs. An ID is what lets an import be run twice without bringing a record in twice. What should each record's ID be made from?`,
+                evidence: 'No header of the file is one DonorOS takes for a legacy ID.',
+                options: [
+                    { key: 'derive', label: 'From the row\'s own values, so that the same values always make the same ID.' },
+                    { key: 'add-column', label: 'I will add an ID column to the file and profile it again.' },
+                ],
+                choice: null,
+            });
+        }
+
+        outputs.push({ kind: likely.kind, from: name, fields });
+    }
+
+    /** @type {any} */
+    const settings = { currency: 'USD' };
+
+    if (hasDates && dayFirst > 0 !== monthFirst > 0) {
+        settings.date_order = dayFirst > 0 ? 'dmy' : 'mdy';
+    } else if (hasDates) {
+        decisions.unshift({
+            id: 'date-order',
+            question: 'In these files, is 3/4/2024 the 4th of March or the 3rd of April?',
+            evidence:
+                dayFirst > 0
+                    ? `The dates disagree: ${dayFirst} can only have the day first, and ${monthFirst} only the month.`
+                    : 'No date in the files settles it: none has a day after the 12th written with numbers alone.',
+            options: [
+                { key: 'mdy', label: 'The month comes first: March 4.' },
+                { key: 'dmy', label: 'The day comes first: 3 April.' },
+            ],
+            choice: null,
+        });
+    }
+
+    return { kit: 1, source: { name: 'The system these files were exported from' }, settings, inputs, outputs, decisions };
+}
+
+/**
+ * @param {string} file
+ * @param {Record<string, unknown>} taken
+ * @returns {string}
+ */
+function inputName(file, taken) {
+    const base =
+        file
+            .replace(/^.*[\\/]/, '')
+            .replace(/\.[A-Za-z0-9]+$/, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '') || 'file';
+    let name = base;
+
+    for (let number = 2; name in taken; number++) {
+        name = `${base}_${number}`;
+    }
+
+    return name;
+}

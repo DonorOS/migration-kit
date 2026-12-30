@@ -240,7 +240,7 @@ export function compile(expression, scope, path) {
             throw new ManifestError(`${path}.if_valid`, 'Say what the value must be to be kept: "email", "amount", or "date".');
         }
 
-        const what = `${e.if_valid}: ${describe(e.from)}`;
+        const what = `${describe(e.from)} that could not be read as ${e.if_valid === 'date' ? 'a date' : e.if_valid === 'email' ? 'an email address' : 'an amount'}`;
         scope.assume?.(path, `Leaves ${describe(e.from)} blank on a row where it cannot be read as ${e.if_valid === 'date' ? 'a date' : e.if_valid === 'email' ? 'an email address' : 'an amount'}.`);
 
         return (row) => {
@@ -394,7 +394,7 @@ function mapped(e, scope, path) {
     }
 
     const fallback = typeof otherwise === 'object' ? compile(otherwise, scope, `${path}.else`) : null;
-    const what = `not in the list: ${describe(e.map)}`;
+    const what = `${describe(e.map)} that the mapping's list does not hold`;
     scope.assume?.(path, `Reads the words under ${describe(e.map)} as others: ${Object.entries(e.to).slice(0, 8).map(([from, to]) => `"${from}" as "${to}"`).join(', ')}${Object.keys(e.to).length > 8 ? ', and more' : ''}.`);
 
     return (row) => {

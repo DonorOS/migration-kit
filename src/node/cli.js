@@ -117,14 +117,12 @@ function init(args) {
         mkdirSync(folder, { recursive: true });
     }
 
-    // A permission rule names a folder outside the desk by its whole path, which begins with two slashes.
+    // The desk names its records with forward slashes on every system, so that a desk made on one is read on another.
+    const beside = relative(desk, records).split(sep).join('/');
     const fill = (/** @type {string} */ text) =>
-        text
-            .replaceAll('{{records_rule}}', `/${records.split(sep).join('/')}`.replace(/^\/+/, '//'))
-            .replaceAll('{{records}}', relative(desk, records).split(sep).join('/'))
-            .replaceAll('{{version}}', spec.donoros_version);
+        text.replaceAll('{{records_rule}}', recordsRule(records)).replaceAll('{{records}}', beside).replaceAll('{{version}}', spec.donoros_version);
 
-    writeFileSync(join(desk, 'kit.json'), `${JSON.stringify({ kit: 1, records: relative(desk, records) }, null, 4)}\n`);
+    writeFileSync(join(desk, 'kit.json'), `${JSON.stringify({ kit: 1, records: beside }, null, 4)}\n`);
     writeFileSync(join(desk, 'AGENTS.md'), fill(readFileSync(join(ROOT, 'agent/AGENTS.md'), 'utf8')));
     writeFileSync(join(desk, 'CLAUDE.md'), '@AGENTS.md\n');
     writeFileSync(join(desk, '.claude/settings.json'), fill(readFileSync(join(ROOT, 'agent/claude-settings.json'), 'utf8')));
@@ -228,10 +226,13 @@ function check(_args) {
     writeFileSync(join(desk.path, 'check.md'), `# Trial run\n\n\`\`\`\n${summaryText(result)}\`\`\`\n`);
     writeFileSync(join(desk.path, 'decisions.md'), decisionsText(manifest));
     process.stdout.write(summaryText(result));
+
+    const setAside = readdirSync(folder).filter((file) => file.endsWith('.csv'));
+
     process.stdout.write(
         `\nWrote check.md and decisions.md to the desk. ${
-            result.set_aside_rows > 0 ? `The rows set aside are in ${folder}, each with its reason, for a person to look at. No file to import was written.` : 'Nothing was written to the records.'
-        }\n`,
+            result.set_aside_rows > 0 ? `The rows set aside are in ${folder}, each with its reason, for a person to look at: ${setAside.join(', ')}. No file to import was written.` : 'Nothing was written to the records.'
+        }\n${guardNotice(desk)}`,
     );
 }
 
@@ -416,6 +417,50 @@ function help(args) {
 }
 
 /**
+ * A folder as a permission rule names it: by its whole path, which begins
+ * with two slashes. A Windows path is written as the rules are matched
+ * there, with its drive as a first folder: C:\\Users\\ana is //c/Users/ana.
+ *
+ * @param {string} folder
+ * @returns {string}
+ */
+export function recordsRule(folder) {
+    const path = folder.replaceAll('\\', '/');
+    const drive = /^([A-Za-z]):\/(.*)$/.exec(path);
+
+    return drive ? `//${drive[1].toLowerCase()}/${drive[2]}` : `//${path.replace(/^\/+/, '')}`;
+}
+
+/**
+ * What to tell a person when the rules that keep an AI's tools out of
+ * the records name another folder than the one the records are in, as
+ * they do once a desk has been moved or copied.
+ *
+ * @param {{ path: string, records: string }} desk
+ * @returns {string}
+ */
+function guardNotice(desk) {
+    const path = join(desk.path, '.claude/settings.json');
+
+    if (!existsSync(path)) {
+        return '';
+    }
+
+    const rule = `${recordsRule(desk.records)}/**`;
+    let denied = [];
+
+    try {
+        denied = JSON.parse(readFileSync(path, 'utf8')).permissions?.deny ?? [];
+    } catch {
+        // A file that cannot be read keeps nobody out, which is what the notice says.
+    }
+
+    return Array.isArray(denied) && denied.includes(`Read(${rule})`) && denied.includes(`Edit(${rule})`)
+        ? ''
+        : `\nTake note: the rules in .claude/settings.json that keep an AI's tools out of the records do not name the folder the records are in. The desk or the records were moved or copied. In that file, make the two rules read "Read(${rule})" and "Edit(${rule})".\n`;
+}
+
+/**
  * The desk a command is run from: the nearest folder upward with a kit.json.
  *
  * @returns {{ path: string, records: string }}
@@ -425,7 +470,7 @@ function findDesk() {
         if (existsSync(join(folder, 'kit.json'))) {
             const settings = JSON.parse(readFileSync(join(folder, 'kit.json'), 'utf8'));
 
-            return { path: folder, records: resolve(folder, settings.records) };
+            return { path: folder, records: resolve(folder, String(settings.records).replaceAll('\\', '/')) };
         }
 
         if (dirname(folder) === folder) {

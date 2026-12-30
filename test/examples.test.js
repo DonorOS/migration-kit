@@ -46,7 +46,7 @@ test('the gift log comes out as the kit\'s guide says, to the cent', () => {
     // The amount that is words is set aside with its reason, and nothing else is.
     assert.equal(files['set-aside/log.csv'].length, 2);
     assert.match(files['set-aside/log.csv'][1], /^Amount: the value is not an amount\.,gifts,13,/);
-    assert.deepEqual(result.blanked, [{ what: 'log: email: "Email"', values: 1 }]);
+    assert.deepEqual(result.blanked, [{ what: '"Email" that could not be read as an email address, in log', values: 1 }]);
 });
 
 test('the export of a donor database comes out as the kit\'s guide says, to the cent', () => {

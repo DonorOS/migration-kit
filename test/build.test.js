@@ -68,7 +68,7 @@ test('a column that is neither read nor listed as unused holds the build back', 
 test('an open decision holds the build back', () => {
     const manifest = giftsManifest({}, { decisions: [{ id: 'order', question: 'Which?', options: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], choice: null }] });
 
-    assert.deepEqual(run(manifest, { gifts: table(GIFTS) }).result.holds, ['1 decisions are waiting for an answer: order.']);
+    assert.deepEqual(run(manifest, { gifts: table(GIFTS) }).result.holds, ['1 decision is waiting for an answer: order.']);
 });
 
 test('amounts and dates are written in the one form DonorOS reads without a choice', () => {
@@ -312,7 +312,7 @@ test('a value not in a map sets its row aside, unless the map says what becomes 
 
     const blanked = run(how('blank'), tables).result;
     assert.equal(blanked.kinds[0].rows_written, 3);
-    assert.deepEqual(blanked.blanked, [{ what: 'gifts: not in the list: "How"', values: 1 }]);
+    assert.deepEqual(blanked.blanked, [{ what: '"How" that the mapping\'s list does not hold, in gifts', values: 1 }]);
 });
 
 test('money that a row no longer carries is counted as changed by the mapping', () => {
@@ -364,4 +364,47 @@ ID,First,Last,Organization,Works At,Role,Household,In Household
     assert.match(summaryText(result), /2 people name the organization they belong to, and are written after every other constituent.* 1 of them names one that is not among the constituents written/);
     // A word DonorOS would refuse is caught here first.
     assert.deepEqual(Object.fromEntries(output.issues.map((issue) => [issue.code, issue.rows])), { 'affiliation_role.unknown': 1, 'household_role.unknown': 1 });
+});
+
+test('a rule that decides whether someone may be contacted, or who they are in a household, is a thing to ask about', () => {
+    const tables = { people: table(`
+ID,First,Last,Partner,Opt Out,Notes
+1,Ada,Okafor,Ben,Y,
+2,Cy,Lind,,,post only
+`) };
+    const person = { legacy_id: 'ID', first_name: 'First', last_name: 'Last' };
+    const manifest = (/** @type {any[]} */ decisions) => ({
+        kit: 1,
+        settings: { currency: 'USD', date_order: 'mdy' },
+        inputs: { people: { file: 'people.csv', unused: { Partner: 'Not brought over in this test.' } } },
+        define: { noted: { when: { col: 'Notes', blank: false }, then: { value: 'yes' }, else: 'Opt Out' } },
+        outputs: [
+            {
+                kind: 'constituents',
+                from: 'people',
+                fields: {
+                    ...person,
+                    household_key: 'ID',
+                    household_role: { when: { col: 'Partner', blank: false }, then: { value: 'primary' } },
+                    do_not_email: { ref: 'noted' },
+                    do_not_mail: 'Opt Out',
+                },
+            },
+        ],
+        decisions,
+    });
+
+    const unasked = run(manifest([]), tables).result.assumptions;
+
+    // A column read as it stands is the file's own word, and is not listed.
+    assert.deepEqual(unasked.map((/** @type {any} */ taken) => taken.path), ['outputs[0].fields.household_role', 'outputs[0].fields.do_not_email']);
+    assert.match(unasked[0].says, /Decides "Role in the household" for records of .* by a rule of the mapping/);
+    assert.ok(unasked.every((/** @type {any} */ taken) => taken.decisions.length === 0));
+
+    const asked = run(
+        manifest([{ id: 'post-only', question: 'Are the people with a note not to be emailed?', options: [{ key: 'yes', label: 'Yes.' }, { key: 'no', label: 'No.' }], choice: 'yes', why: 'They asked for post only.', covers: ['outputs[0].fields'] }]),
+        tables,
+    ).result.assumptions;
+
+    assert.ok(asked.every((/** @type {any} */ taken) => taken.decisions.includes('post-only')));
 });

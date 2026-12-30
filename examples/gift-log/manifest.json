@@ -152,7 +152,7 @@
                 { "key": "leave-out", "label": "Leave these gifts out." }
             ],
             "choice": "one-record",
-            "covers": ["outputs[1].each[0].fields.organization_name"]
+            "covers": ["outputs[1].each[0].fields.organization_name", "outputs[3].fields.anonymous"]
         },
         {
             "id": "returned-check",

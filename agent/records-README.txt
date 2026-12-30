@@ -1,7 +1,8 @@
 This folder holds your donors' records. Keep it on this computer.
 
   exports/     Put the files you exported from your old system here, each saved as CSV.
-               The kit reads them and never changes them.
+               The kit reads them and never changes them. Open one in a spreadsheet
+               program to look, and close it without saving: saving can change it.
   ready/       The kit writes the files for DonorOS here, numbered in the order to import them.
   set-aside/   Rows the kit could not bring over, each with its reason, for a person to correct.
 

@@ -287,7 +287,7 @@ export function summaryText(result) {
     }
 
     for (const blank of result.blanked) {
-        lines.push(`Left blank on purpose, ${count(blank.values, 'value')}: ${blank.what}`);
+        lines.push(`Left blank on purpose, so that the rest of the row could come over: ${count(blank.values, 'value')} of ${blank.what}.`);
     }
 
     const unasked = (result.assumptions ?? []).filter((/** @type {any} */ assumption) => assumption.decisions.length === 0);

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { manifestSha } from '../src/node/cli.js';
+import { manifestSha, recordsRule } from '../src/node/cli.js';
 
 const BIN = fileURLToPath(new URL('../bin/donoros-migrate.js', import.meta.url));
 const EXAMPLE = fileURLToPath(new URL('../examples/crm-export/', import.meta.url));
@@ -151,4 +151,43 @@ test('the command explains itself, and a command run outside a desk says so', (t
     assert.match(kit(elsewhere, 'fields', 'gifts').out, /refund_of_legacy_gift_id/);
     assert.match(kit(elsewhere, 'help', 'manifest').out, /^# Writing a manifest/);
     assert.equal(kit(elsewhere, 'nonsense').code, 1);
+});
+
+test('the rule that keeps an AI out of the records names the folder as each system needs it named', () => {
+    assert.equal(recordsRule('/home/ana/move-records'), '//home/ana/move-records');
+    assert.equal(recordsRule('C:\\Users\\Ana\\move-records'), '//c/Users/Ana/move-records');
+    assert.equal(recordsRule('D:/work/move-records'), '//d/work/move-records');
+});
+
+test('a desk that was moved says that the rules no longer name its records', (t) => {
+    const home = mkdtempSync(join(tmpdir(), 'kit-'));
+    t.after(() => rmSync(home, { recursive: true }));
+    kit(home, 'init', 'move');
+
+    const made = JSON.parse(readFileSync(join(home, 'move/.claude/settings.json'), 'utf8')).permissions.deny;
+    assert.ok(made.includes(`Read(${recordsRule(join(home, 'move-records'))}/**)`));
+
+    cpSync(join(EXAMPLE, 'exports'), join(home, 'move-records/exports'), { recursive: true });
+    cpSync(join(EXAMPLE, 'manifest.json'), join(home, 'move/manifest.json'));
+    assert.doesNotMatch(kit(join(home, 'move'), 'check').out, /Take note/);
+
+    // The two folders are copied elsewhere together, as a person does who moves their work to another drive.
+    cpSync(home, `${home}-moved`, { recursive: true });
+    t.after(() => rmSync(`${home}-moved`, { recursive: true }));
+
+    const moved = kit(join(`${home}-moved`, 'move'), 'check');
+    assert.equal(moved.code, 0);
+    assert.ok(moved.out.includes(`make the two rules read "Read(${recordsRule(join(`${home}-moved`, 'move-records'))}/**)"`), moved.out);
+});
+
+test('a desk made on one system is read on another', (t) => {
+    const home = mkdtempSync(join(tmpdir(), 'kit-'));
+    t.after(() => rmSync(home, { recursive: true }));
+    kit(home, 'init', 'move');
+    cpSync(join(EXAMPLE, 'exports'), join(home, 'move-records/exports'), { recursive: true });
+
+    // Whichever system made the desk, it names its records with forward slashes. An older one made on Windows did not.
+    assert.equal(JSON.parse(readFileSync(join(home, 'move/kit.json'), 'utf8')).records, '../move-records');
+    writeFileSync(join(home, 'move/kit.json'), JSON.stringify({ kit: 1, records: '..\\move-records' }));
+    assert.equal(kit(join(home, 'move'), 'profile').code, 0);
 });

@@ -150,7 +150,7 @@ export function prepare(manifest, tables, options = {}) {
             define,
             used: input.used,
             table: (/** @type {string} */ other) => inputs.get(other)?.table ?? null,
-            blanked: (/** @type {string} */ what) => blanked.set(`${name}: ${what}`, (blanked.get(`${name}: ${what}`) ?? 0) + 1),
+            blanked: (/** @type {string} */ what) => blanked.set(`${what}, in ${name}`, (blanked.get(`${what}, in ${name}`) ?? 0) + 1),
             assume: (/** @type {string} */ path, /** @type {string} */ says) => void assumed.set(path, says),
             settings,
             cache,
@@ -251,8 +251,12 @@ export function prepare(manifest, tables, options = {}) {
                     assumed.set(where, `Takes rows of ${output.from} for refunds, each of the gift that ${describe(expression)} names.`);
                 }
 
-                if (expression !== null && typeof expression === 'object' && 'value' in expression && String(/** @type {any} */ (expression).value) !== '' && ['date', 'boolean'].includes(fieldType(kind, field))) {
+                const type = fieldType(kind, field);
+
+                if (expression !== null && typeof expression === 'object' && 'value' in expression && String(/** @type {any} */ (expression).value) !== '' && ['date', ...STATED].includes(type)) {
                     assumed.set(where, `Gives every record of ${compiled.name} the same value for "${fieldLabel(kind, field)}": "${String(/** @type {any} */ (expression).value)}".`);
+                } else if (STATED.includes(type) && !assumed.has(where) && decidesByRule(expression, manifest.define ?? {})) {
+                    assumed.set(where, `Decides "${fieldLabel(kind, field)}" for records of ${compiled.name} by a rule of the mapping, and not from a column alone.`);
                 }
             }
 
@@ -812,6 +816,50 @@ function remember(kind, fields, now) {
 }
 
 /**
+ * The kinds of field that state a fact about a person which a file
+ * seldom states outright: whether they may be contacted, and who they
+ * are in a household or at an organization.
+ */
+const STATED = ['boolean', 'household_role', 'affiliation_role'];
+
+/**
+ * Whether an expression gives one value on some rows and another on
+ * others by a condition the mapping sets.
+ *
+ * @param {unknown} expression
+ * @param {Record<string, unknown>} define
+ * @param {Set<string>} [seen]
+ * @returns {boolean}
+ */
+function decidesByRule(expression, define, seen = new Set()) {
+    if (expression === null || typeof expression !== 'object') {
+        return false;
+    }
+
+    if (Array.isArray(expression)) {
+        return expression.some((part) => decidesByRule(part, define, seen));
+    }
+
+    const e = /** @type {Record<string, unknown>} */ (expression);
+
+    if ('when' in e) {
+        return true;
+    }
+
+    if (typeof e.ref === 'string') {
+        if (seen.has(e.ref)) {
+            return false;
+        }
+
+        seen.add(e.ref);
+
+        return decidesByRule(define[e.ref], define, seen);
+    }
+
+    return Object.values(e).some((part) => decidesByRule(part, define, seen));
+}
+
+/**
  * Whether a constituent's row is a person's that names the organization
  * they belong to: in a column of its own, or, as DonorOS reads it, in the
  * column for an organization's name beside the person's own name.
@@ -1098,7 +1146,7 @@ function summarize(plan, accounts, kinds, totals, setAsideFiles) {
     }
 
     if (open.length > 0) {
-        holds.push(`${open.length} decisions are waiting for an answer: ${open.join(', ')}.`);
+        holds.push(`${open.length === 1 ? '1 decision is' : `${open.length} decisions are`} waiting for an answer: ${open.join(', ')}.`);
     }
 
     return {

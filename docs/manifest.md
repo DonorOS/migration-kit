@@ -229,7 +229,8 @@ The kit knows the places where a mapping most often takes something to be so:
 - an `if_valid`, which leaves a value blank;
 - an `each` that writes more than one record from a row;
 - an output that takes rows for refunds;
-- a date or a yes-or-no given to every row as a fixed value.
+- a date, a yes-or-no, or a role in a household or at an organization given to every row as a fixed value;
+- a yes-or-no or a role that a `when` decides: whether someone may be contacted, and who they are to a household, are seldom the mapping's to say.
 
 `covers` names the places a decision settles, each by its path in the manifest: `inputs.gifts.leave_out[0]`, `outputs[2].each`, `outputs[3].fields.payment_method`, `define.method`. A path also covers what follows it after a dot, so `outputs[2]` covers the whole output and `inputs.gifts` every rule of that input. `donoros-migrate check` lists each such place that no decision covers, with its path, and `donoros-migrate approve` shows the same list to the person who signs. The list does not hold the build back: a person who writes their own mapping has already decided. A mapping written for someone else should leave it empty.
 
@@ -256,6 +257,7 @@ Details that are easy to miss:
 - A gift with no `fund` takes the fund the person chooses for the import, or the organization's default fund. One with no `payment_method` takes the method chosen for the import, or "other".
 - `acknowledged` left blank means the gift still waits for a receipt in DonorOS. Gifts that were thanked from the old system should say yes.
 - `household_key` may be blank: a person with none gets a household of their own, and an organization never has one.
+- `household_role` may be blank: DonorOS guesses no role. The person joins the household as another member, the import's page counts the households where nobody was said to be the main member, and a person sets it right there. Say who is `primary` only when the file or the organization says so.
 - A gift names its `campaign` by the campaign's name, or by its ID under `campaign_legacy_id`.
 
 ## Approval

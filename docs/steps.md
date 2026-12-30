@@ -23,6 +23,8 @@ donoros-migrate profile
 
 This writes `profile.md` to the desk: each column, how full it is, the shape of what it holds, and the totals. Read it. It is the only description of your files that anyone else needs, and it holds no donor's details. `donoros-migrate help privacy` says exactly what it does and does not hold.
 
+Look at an exported file in a spreadsheet program whenever you like, and close it without saving. A spreadsheet program changes what it saves: an ID loses its leading zeros, a long number is rounded, a date is written another way. Once you have approved, a file that has changed in any way takes the approval back.
+
 ## 4. Write the mapping
 
 The mapping is one file, `manifest.json`. Choose how to write it:

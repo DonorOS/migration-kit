@@ -394,7 +394,11 @@ ID,First,Last,Partner,Opt Out,Notes
         decisions,
     });
 
-    const unasked = run(manifest([]), tables).result.assumptions;
+    const first = run(manifest([]), tables).result;
+    const unasked = first.assumptions;
+
+    // A trial run counts what the written rows say, so that a person can see that a rule marked whom it was meant to.
+    assert.match(summaryText(first), /Role in the household: "primary" on 1, blank on 1\.\n {2}Do not email: "yes" on 2\.\n {2}Do not mail: "yes" on 1, blank on 1\./);
 
     // A column read as it stands is the file's own word, and is not listed.
     assert.deepEqual(unasked.map((/** @type {any} */ taken) => taken.path), ['outputs[0].fields.household_role', 'outputs[0].fields.do_not_email']);

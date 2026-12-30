@@ -247,6 +247,10 @@ export function summaryText(result) {
     for (const kind of result.kinds) {
         lines.push('', `${kind.kind}: ${count(kind.rows_written, 'row')} to write in ${count(kind.files.length, 'file')}.`);
 
+        for (const field of kind.said ?? []) {
+            lines.push(`  ${field.label}: ${field.values.map((/** @type {any} */ item) => `${item.value === '' ? 'blank' : `"${item.value}"`} on ${number(item.rows)}`).join(', ')}.`);
+        }
+
         for (const output of kind.outputs) {
             const merged = output.merged > 0 ? `, ${number(output.merged)} merged into a row already written${output.merged_differing > 0 ? ` (${number(output.merged_differing)} of them differ from the row kept)` : ''}` : '';
             lines.push(`  ${output.name}: ${number(output.rows_written)} written, ${number(output.set_aside)} set aside${merged}.`);

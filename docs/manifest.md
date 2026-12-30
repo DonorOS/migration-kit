@@ -240,6 +240,7 @@ The kit knows the places where a mapping most often takes something to be so:
 
 - for each input, the rows read, taken up, and left out by each rule, and for an input with `amount`, what its amounts come to and whether the money ties;
 - for each output, the rows written and set aside, with each reason, its rows, and for gifts its money;
+- for each kind of record, what the rows written say in a field that takes one of DonorOS's own words, such as `Do not email: "no" on 412, "yes" on 38`: read it to see that a rule marked as many as the person expects;
 - how many gifts are made of rows that share an ID, and whether any names one fund twice, which is also what a gift entered twice looks like;
 - what the mapping takes to be so that no decision covers;
 - what holds the build back.

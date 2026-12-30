@@ -493,7 +493,11 @@ function pass(plan, found, accounts, options) {
         /** People who name the organization they belong to, written after every other constituent: DonorOS finds an organization on a row above its people. */
         /** @type {string[][]} */
         const affiliated = [];
-        const summary = { kind, rows_written: 0, ids: 0, id_fingerprint: '', files: /** @type {any[]} */ ([]), outputs: /** @type {any[]} */ ([]) };
+        const summary = { kind, rows_written: 0, ids: 0, id_fingerprint: '', files: /** @type {any[]} */ ([]), outputs: /** @type {any[]} */ ([]), said: /** @type {any[]} */ ([]) };
+        // What the rows written say in each field that takes one of DonorOS's own words, so that a person can see that a rule did what was meant.
+        const worded = header.filter((field) => WORDED.includes(fieldType(kind, field)));
+        /** @type {Map<string, Map<string, number>>} */
+        const said = new Map(worded.map((field) => [field, new Map()]));
 
         for (const output of outputs) {
             const input = plan.inputs.get(output.input);
@@ -646,6 +650,11 @@ function pass(plan, found, accounts, options) {
                     const cells = header.map((field) => fields[field] ?? '');
                     tally.rows_written++;
 
+                    for (const field of worded) {
+                        const values = /** @type {Map<string, number>} */ (said.get(field));
+                        values.set(fields[field] ?? '', (values.get(fields[field] ?? '') ?? 0) + 1);
+                    }
+
                     if (id !== '') {
                         now.ids[kind].add(id);
                     }
@@ -720,6 +729,9 @@ function pass(plan, found, accounts, options) {
         affiliated.forEach((cells) => writer.write([cells]));
         summary.files = writer.close();
         summary.rows_written = summary.files.reduce((rows, file) => rows + file.rows, 0);
+        summary.said = [...said]
+            .filter(([, values]) => [...values.keys()].some((value) => value !== ''))
+            .map(([field, values]) => ({ field, label: fieldLabel(kind, field), values: [...values].map(([value, rows]) => ({ value, rows })).sort((a, b) => b.rows - a.rows) }));
         summary.ids = now.ids[kind].size;
         summary.id_fingerprint = fingerprint(now.ids[kind]);
         kinds.push(summary);
@@ -821,6 +833,13 @@ function remember(kind, fields, now) {
  * are in a household or at an organization.
  */
 const STATED = ['boolean', 'household_role', 'affiliation_role'];
+
+/**
+ * The kinds of field whose value is always one of DonorOS's own words,
+ * and so can be counted in a trial run without showing anything a
+ * person typed.
+ */
+const WORDED = ['boolean', 'household_role', 'affiliation_role', 'constituent_type', 'payment_method', 'soft_credit_type', 'note_type'];
 
 /**
  * Whether an expression gives one value on some rows and another on

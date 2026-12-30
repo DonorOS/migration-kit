@@ -18,7 +18,7 @@
         "docs"
     ],
     "scripts": {
-        "test": "node --test test/*.test.js",
+        "test": "node --test",
         "check": "tsc --project jsconfig.json"
     },
     "engines": {

@@ -15,7 +15,7 @@ import { neverCarried } from './profile.js';
 import { judge, normalize } from './rules.js';
 import { Sha256 } from './sha256.js';
 import { fieldKeys, fieldLabel, fieldType, KINDS, LEGACY_ID, REQUIRED, spec } from './spec.js';
-import { key, money } from './values.js';
+import { key, money, same as alike } from './values.js';
 
 /** Bytes kept free in a file of the most DonorOS takes, for what a count of characters misses. */
 const BYTES_MARGIN = 256 * 1024;
@@ -504,7 +504,7 @@ function pass(plan, found, accounts, options) {
             const account = accounts?.get(output.input);
             /** @type {Map<string, string>} */
             const distinct = new Map();
-            const tally = { name: output.name, from: output.input, rows_written: 0, set_aside: 0, merged: 0, merged_differing: 0, issues: new Map() };
+            const tally = { name: output.name, from: output.input, rows_written: 0, set_aside: 0, merged: 0, merged_differing: 0, differing_in: /** @type {string[]} */ ([]), issues: new Map() };
 
             for (const row of input.table.rows) {
                 if (input.leaveOut.some((/** @type {any} */ rule) => rule.test(row)) || (output.where !== null && !output.where(row))) {
@@ -527,7 +527,8 @@ function pass(plan, found, accounts, options) {
                     let record = null;
 
                     if (output.distinct !== null) {
-                        const same = output.distinct.map((/** @type {string} */ field) => key(fields[field] ?? '')).join('\u001f');
+                        // An ID names a record exactly, as DonorOS finds one. Anything else is compared as DonorOS compares a name.
+                        const same = output.distinct.map((/** @type {string} */ field) => (fieldType(kind, field) === 'id' ? (fields[field] ?? '').trim() : alike(fields[field] ?? ''))).join('\u001f');
 
                         if (same.replaceAll('\u001f', '') === '') {
                             continue;
@@ -538,7 +539,21 @@ function pass(plan, found, accounts, options) {
 
                         if (kept !== undefined) {
                             tally.merged++;
-                            tally.merged_differing += kept === rest ? 0 : 1;
+
+                            if (kept !== rest) {
+                                tally.merged_differing++;
+
+                                // Which fields the rows disagree in, so that a person knows where to look.
+                                const before = kept.split('\u001f');
+                                rest.split('\u001f').forEach((value, at) => {
+                                    const label = fieldLabel(kind, header[at]);
+
+                                    if (value !== before[at] && !tally.differing_in.includes(label)) {
+                                        tally.differing_in.push(label);
+                                    }
+                                });
+                            }
+
                             continue;
                         }
 
@@ -558,7 +573,7 @@ function pass(plan, found, accounts, options) {
                     if (kind === 'gifts' && !isRefund && id !== '') {
                         const donor = `${fields.constituent_legacy_id ?? ''}\u001f${fields.email ?? ''}`;
                         const group = now.groups.get(id);
-                        const fund = key(`${fields.fund_legacy_id ?? ''}\u001f${fields.fund ?? ''}`);
+                        const fund = alike(`${fields.fund_legacy_id ?? ''}\u001f${fields.fund ?? ''}`);
 
                         if (group === undefined) {
                             now.groups.set(id, { rows: 1, donor, date: fields.gift_date ?? '', method: fields.payment_method ?? '', agree: true, bad: issues.length > 0, funds: new Set([fund]), sameFund: false });
@@ -660,7 +675,7 @@ function pass(plan, found, accounts, options) {
                     }
 
                     if (kind === 'constituents' && namesOrganization(fields)) {
-                        const named = (fields.affiliation_legacy_id ?? '') !== '' ? found.organizationIds.has(fields.affiliation_legacy_id) : found.organizationNames.has(key(fields.affiliation || fields.organization_name));
+                        const named = (fields.affiliation_legacy_id ?? '') !== '' ? found.organizationIds.has(fields.affiliation_legacy_id) : found.organizationNames.has(alike(fields.affiliation || fields.organization_name));
 
                         totals.affiliations.named++;
                         totals.affiliations.notFound += named || settings.onFile.constituents === true ? 0 : 1;
@@ -800,7 +815,7 @@ function remember(kind, fields, now) {
     if (kind === 'funds') {
         for (const field of ['name', 'code', 'gl_code']) {
             if ((fields[field] ?? '') !== '') {
-                now.fundNames.add(key(fields[field]));
+                now.fundNames.add(alike(fields[field]));
             }
         }
 
@@ -810,7 +825,7 @@ function remember(kind, fields, now) {
     }
 
     if (kind === 'constituents' && (fields.organization_name ?? '') !== '' && !namesOrganization(fields)) {
-        now.organizationNames.add(key(fields.organization_name));
+        now.organizationNames.add(alike(fields.organization_name));
 
         if ((fields.legacy_id ?? '') !== '') {
             now.organizationIds.add(fields.legacy_id);
@@ -818,11 +833,11 @@ function remember(kind, fields, now) {
     }
 
     if (kind === 'campaigns') {
-        const name = key(fields.name ?? '');
+        const name = alike(fields.name ?? '');
         now.campaignNames.set(name, (now.campaignNames.get(name) ?? 0) + 1);
 
-        if ((fields.code ?? '') !== '' && key(fields.code) !== name) {
-            now.campaignNames.set(key(fields.code), (now.campaignNames.get(key(fields.code)) ?? 0) + 1);
+        if ((fields.code ?? '') !== '' && alike(fields.code) !== name) {
+            now.campaignNames.set(alike(fields.code), (now.campaignNames.get(alike(fields.code)) ?? 0) + 1);
         }
     }
 }
@@ -927,14 +942,14 @@ function references(kind, fields, isRefund, sets, checksAgainst, issues) {
 
         if (missing('fund_legacy_id', 'funds')) {
             issues.push(new RowIssue('gift.fund_not_written', 'The fund this gift names by ID is not among the funds written.'));
-        } else if (named('fund_legacy_id') === '' && named('fund') !== '' && checksAgainst('funds') && !sets.fundNames.has(key(named('fund')))) {
+        } else if (named('fund_legacy_id') === '' && named('fund') !== '' && checksAgainst('funds') && !sets.fundNames.has(alike(named('fund')))) {
             issues.push(new RowIssue('gift.fund_not_written', 'The fund this gift names is not among the funds written.', named('fund')));
         }
 
         if (missing('campaign_legacy_id', 'campaigns')) {
             issues.push(new RowIssue('gift.campaign_not_written', 'The campaign this gift names by ID is not among the campaigns written.'));
         } else if (named('campaign_legacy_id') === '' && named('campaign') !== '' && checksAgainst('campaigns')) {
-            const count = sets.campaignNames.get(key(named('campaign'))) ?? 0;
+            const count = sets.campaignNames.get(alike(named('campaign'))) ?? 0;
 
             if (count === 0) {
                 issues.push(new RowIssue('gift.campaign_not_written', 'The campaign this gift names is not among the campaigns written.', named('campaign')));

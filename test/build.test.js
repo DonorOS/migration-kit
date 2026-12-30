@@ -290,6 +290,46 @@ test('an ID made from a row is the same however the row is written, and numbered
     assert.equal(lines[1][1], `${lines[0][1]}-2`);
 });
 
+test('two codes that differ only in their punctuation are two codes, as they are to DonorOS', () => {
+    const tables = {
+        gifts: table(`
+ID,Donor,Date,Amount,Appeal,Appeal Name,How
+1,A,1/5/2024,"1,250.00",SPRING_APPEAL,Spring Appeal,C_K
+2,A,1/5/2024,"125,000",SPRINGAPPEAL,Spring  appeal,CK
+3,A,1/6/2024,10.00,spring_appeal,Spring Appeal,C_K
+`),
+    };
+    const manifest = giftsManifest(
+        { campaign_legacy_id: 'Appeal', payment_method: { map: 'How', to: { C_K: 'check', CK: 'cash' } }, memo: { when: { col: 'Appeal', is: 'spring_appeal' }, then: { value: 'underscored' } } },
+        { settings: { currency: 'USD', date_order: 'mdy', on_file: { constituents: true, funds: true } } },
+    );
+    manifest.inputs.gifts.unused = { 'Appeal Name': 'Read by the campaigns.' };
+    manifest.outputs.unshift({ kind: 'campaigns', from: 'gifts', distinct: ['legacy_id'], fields: { legacy_id: 'Appeal', name: 'Appeal Name' } });
+    const { result, files } = run(manifest, tables);
+
+    // An ID names a record exactly, so each of the three is a campaign, and each gift finds its own.
+    assert.deepEqual(files['ready/2-campaigns-01.csv'].slice(1).map((line) => line.split(',')[0]), ['SPRING_APPEAL', 'SPRINGAPPEAL', 'spring_appeal']);
+    assert.equal(result.kinds.find((kind) => kind.kind === 'gifts').rows_written, 3);
+
+    // A word of the file is compared without its case, and with its punctuation.
+    const gifts = files['ready/4-gifts-01.csv'];
+    const at = (field) => gifts[0].split(',').indexOf(field);
+    assert.deepEqual(gifts.slice(1).map((line) => line.split(',')[at('payment_method')]), ['check', 'cash', 'check']);
+    assert.deepEqual(gifts.slice(1).map((line) => line.split(',')[at('memo')]), ['underscored', '', 'underscored']);
+
+    // Gathered by name, "Spring Appeal" and "Spring  appeal" are one campaign, as DonorOS compares names.
+    manifest.outputs[0] = { kind: 'campaigns', from: 'gifts', distinct: ['name'], fields: { name: 'Appeal Name' } };
+    manifest.outputs[1].fields.campaign_legacy_id = { value: '' };
+    manifest.inputs.gifts.unused.Appeal = 'Not read here.';
+    delete manifest.outputs[1].fields.memo;
+    assert.equal(run(manifest, tables).files['ready/2-campaigns-01.csv'].length, 2);
+
+    // An ID made from a row tells 1,250.00 from 125,000.
+    const made = run(giftsManifest({ legacy_gift_id: { id: ['Donor', 'Amount'], prefix: 'G-' } }, { inputs: { gifts: { file: 'gifts.csv', amount: 'Amount', unused: { ID: '', Appeal: '', 'Appeal Name': '', How: '' } } } }), tables);
+    const ids = made.files['ready/4-gifts-01.csv'].slice(1).map((line) => line.split(',')[1]);
+    assert.notEqual(ids[0], ids[1]);
+});
+
 test('a value is looked up in another file, and a row that matches two is not guessed at', () => {
     const manifest = giftsManifest({ constituent_legacy_id: { lookup: { in: 'people', where: { Name: 'Donor' }, take: 'ID', missing: 'fail' } } });
     manifest.inputs.people = { file: 'people.csv', unused: { ID: 'Read by the gifts.', Name: 'Read by the gifts.' } };

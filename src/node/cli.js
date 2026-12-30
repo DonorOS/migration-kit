@@ -113,6 +113,11 @@ function init(args) {
         throw new Stop(`${desk} is already a desk.`);
     }
 
+    // The records are for the person's own account alone. Windows keeps its own permissions and ignores the mode.
+    if (!existsSync(records)) {
+        mkdirSync(records, { recursive: true, mode: 0o700 });
+    }
+
     for (const folder of [desk, join(desk, '.claude'), join(records, 'exports'), join(records, 'ready'), join(records, 'set-aside')]) {
         mkdirSync(folder, { recursive: true });
     }

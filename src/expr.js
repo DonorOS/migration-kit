@@ -9,7 +9,7 @@
  */
 
 import { Sha256 } from './sha256.js';
-import { date, decimal, isEmail, key, money, nameParts } from './values.js';
+import { date, decimal, isEmail, money, nameParts, same as alike } from './values.js';
 
 /**
  * Why a row cannot be written.
@@ -297,9 +297,9 @@ export function compileCondition(condition, scope, path) {
     const subject = 'of' in c ? compile(c.of, scope, `${path}.of`) : column(c.col, scope, `${path}.col`);
 
     if ('is' in c) {
-        const wanted = key(String(c.is));
+        const wanted = alike(String(c.is));
 
-        return (row) => key(subject(row)) === wanted;
+        return (row) => alike(subject(row)) === wanted;
     }
 
     if ('in' in c) {
@@ -307,9 +307,9 @@ export function compileCondition(condition, scope, path) {
             throw new ManifestError(`${path}.in`, 'Give a list of values.');
         }
 
-        const wanted = new Set(c.in.map((/** @type {unknown} */ item) => key(String(item))));
+        const wanted = new Set(c.in.map((/** @type {unknown} */ item) => alike(String(item))));
 
-        return (row) => wanted.has(key(subject(row)));
+        return (row) => wanted.has(alike(subject(row)));
     }
 
     if ('blank' in c) {
@@ -380,11 +380,11 @@ function mapped(e, scope, path) {
     const to = new Map();
 
     for (const [value, becomes] of Object.entries(e.to)) {
-        if (to.has(key(value))) {
+        if (to.has(alike(value))) {
             throw new ManifestError(`${path}.to`, `"${value}" is given twice, once written another way.`);
         }
 
-        to.set(key(value), String(becomes));
+        to.set(alike(value), String(becomes));
     }
 
     const otherwise = e.else ?? 'fail';
@@ -399,7 +399,7 @@ function mapped(e, scope, path) {
 
     return (row) => {
         const value = from(row);
-        const becomes = to.get(key(value));
+        const becomes = to.get(alike(value));
 
         if (becomes !== undefined) {
             return becomes;
@@ -453,7 +453,7 @@ function derivedId(e, scope, path) {
     });
 
     return (row) => {
-        const values = parts.map((/** @type {Compiled} */ part) => key(part(row)));
+        const values = parts.map((/** @type {Compiled} */ part) => alike(part(row)));
 
         if (values.every((/** @type {string} */ value) => value === '')) {
             return '';
@@ -518,7 +518,7 @@ function lookup(e, scope, path) {
             built = new Map();
 
             for (const row of table.rows) {
-                const found = theirPositions.map((at) => key(row.cells[at] ?? '')).join('\u001f');
+                const found = theirPositions.map((at) => alike(row.cells[at] ?? '')).join('\u001f');
                 const taken = row.cells[takePosition] ?? '';
                 const before = built.get(found);
 
@@ -536,7 +536,7 @@ function lookup(e, scope, path) {
     };
 
     return (row) => {
-        const wanted = ours.map((part) => key(part(row)));
+        const wanted = ours.map((part) => alike(part(row)));
 
         if (wanted.every((value) => value === '')) {
             return '';

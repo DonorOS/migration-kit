@@ -69,7 +69,7 @@ export function profileText(profile) {
         );
 
         for (const column of file.columns) {
-            const notes = columnNotes(column, file.rows);
+            const notes = columnNotes(column, file.rows, profile.shown_from);
 
             if (notes.length > 0) {
                 lines.push('', `**${column.header}**`, '', ...notes.map((note) => `- ${note}`));
@@ -123,15 +123,16 @@ function looksLike(column) {
         return 'personal details';
     }
 
-    return column.filled > 0 && column.reads_as.yes_no === column.filled && column.reads_as.whole_number < column.filled ? 'yes or no' : column.list ? 'a list' : '';
+    return column.filled > 0 && column.reads_as.yes_no === column.filled && column.reads_as.whole_number < column.filled ? 'yes or no' : column.list?.length ? 'a list' : '';
 }
 
 /**
  * @param {import('./profile.js').ColumnProfile} column
  * @param {number} rows
+ * @param {number} shownFrom A word is shown when it stands on at least this many rows.
  * @returns {string[]}
  */
-function columnNotes(column, rows) {
+function columnNotes(column, rows, shownFrom) {
     const notes = [];
 
     if (column.amounts) {
@@ -156,7 +157,11 @@ function columnNotes(column, rows) {
 
     if (column.list) {
         const others = column.list_others && column.list_others.values > 0 ? `, and ${number(column.list_others.values)} other values on ${number(column.list_others.rows)} rows` : '';
-        notes.push(`${column.shown_on_request ? 'Shown because it was asked for: ' : ''}${column.list.map((item) => `"${item.value}" ×${number(item.rows)}`).join(', ')}${others}.`);
+        notes.push(
+            column.list.length === 0
+                ? `Asked for, and no word of it stands on at least ${shownFrom} rows: ${number(column.list_others?.values ?? 0)} values on ${number(column.list_others?.rows ?? 0)} rows are held back.`
+                : `${column.shown_on_request ? 'Shown because it was asked for: ' : ''}${column.list.map((item) => `"${item.value}" ×${number(item.rows)}`).join(', ')}${others}.`,
+        );
     }
 
     if (column.signals.two_people) {
@@ -252,7 +257,7 @@ export function summaryText(result) {
         }
 
         for (const output of kind.outputs) {
-            const merged = output.merged > 0 ? `, ${number(output.merged)} merged into a row already written${output.merged_differing > 0 ? ` (${number(output.merged_differing)} of them differ from the row kept)` : ''}` : '';
+            const merged = output.merged > 0 ? `, ${number(output.merged)} merged into a row already written${output.merged_differing > 0 ? ` (${number(output.merged_differing)} of them differ from the row kept, in ${output.differing_in.join(', ')}: the first row's is the one written)` : ''}` : '';
             lines.push(`  ${output.name}: ${number(output.rows_written)} written, ${number(output.set_aside)} set aside${merged}.`);
 
             for (const issue of output.issues) {

@@ -43,8 +43,11 @@ test('the words of a list are shown, when its header names a list and each word 
 test('a column is shown when a person asks for it, and the profile says so', () => {
     const asked = profileFiles([{ name: 'people.csv', table: table(PEOPLE) }], { show: ['solicitor', 'Card Number'] });
 
-    assert.deepEqual(column('Solicitor', asked).list.map((item) => item.value), ['Dana Whitlock', 'Lee Abara']);
+    // A word on a row or two is about one person, so it is counted and held back even then.
+    assert.deepEqual(column('Solicitor', asked).list.map((item) => item.value), ['Dana Whitlock']);
+    assert.deepEqual(column('Solicitor', asked).list_others, { values: 1, rows: 1 });
     assert.equal(column('Solicitor', asked).shown_on_request, true);
+    assert.ok(!profileText(asked).includes('Abara'));
     // Card details are never shown, even when asked for.
     assert.equal(column('Card Number', asked).list, undefined);
 });
@@ -113,6 +116,31 @@ test('a first manifest is drafted from a profile, with what it cannot settle lef
     assert.ok(!JSON.stringify(draft.outputs).includes('Card'));
     assert.equal(draft.settings.date_order, undefined);
     assert.deepEqual(draft.decisions.map((decision) => [decision.id, decision.choice]), [['date-order', null]]);
+});
+
+test('a file with a row for each gift and its donor on every row is drafted as donors and gifts', () => {
+    const made = profileFiles([
+        {
+            name: 'giving.csv',
+            table: table(`
+Donor ID,First Name,Last Name,Email,Gift ID,Amount,Gift Date
+D1,Marisol,Okafor,marisol@example.org,G1,25.00,01/15/2024
+D1,Marisol,Okafor,marisol@example.org,G2,25.00,02/15/2024
+D2,Teodor,Lindqvist,teodor@example.org,G3,100.00,02/20/2024
+`),
+        },
+    ]);
+    const draft = draftManifest(made, {});
+
+    // The donors are gathered by their ID, and a gift names its donor by that ID and needs no name.
+    assert.deepEqual(draft.outputs.map((output) => [output.kind, output.distinct]), [['constituents', ['legacy_id']], ['gifts', undefined]]);
+    assert.deepEqual(draft.outputs[1].fields, { constituent_legacy_id: 'Donor ID', legacy_gift_id: 'Gift ID', amount: 'Amount', gift_date: 'Gift Date' });
+    assert.equal(draft.inputs.giving.amount, 'Amount');
+
+    // A file of donors, each on one row, stays a file of donors, whatever it says of their giving.
+    const donors = profileFiles([{ name: 'donors.csv', table: table('Donor ID,First Name,Last Name,Last Gift Amount,Last Gift Date\nD1,Marisol,Okafor,25.00,02/15/2024\nD2,Teodor,Lindqvist,100.00,02/20/2024\n') }]);
+
+    assert.deepEqual(draftManifest(donors, {}).outputs.map((output) => output.kind), ['constituents']);
 });
 
 test('a draft takes the order of the dates from every column of dates, whatever its header', () => {

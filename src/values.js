@@ -25,6 +25,19 @@ export function key(value) {
     return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
+/**
+ * A name, a code, or a cell as DonorOS compares one with another: in lower
+ * case, with one space wherever there were several. Punctuation is kept:
+ * "GEN_01" and "GEN01" are two codes. `key` is for reading one of DonorOS's
+ * own words, where punctuation does not matter.
+ *
+ * @param {string} value
+ * @returns {string}
+ */
+export function same(value) {
+    return value.trim().replace(/\s+/gu, ' ').toLowerCase();
+}
+
 /** The signs of a currency that may stand beside an amount. Each is dropped, as DonorOS drops the dollar sign. */
 const CURRENCY_SIGNS = /[$£€¥₹₩₪₱₦₫฿₴₺₽]/gu;
 

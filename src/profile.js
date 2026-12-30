@@ -420,12 +420,13 @@ class ColumnWatcher {
 
         if (asked || yesOrNo || (holds === null && LIST_HEADER.test(this.headerKey) && !this.#more && this.#counts.size <= LIST_MOST && !column.amounts && !column.dates)) {
             const listed = [...this.#counts]
-                .filter(([value, rows]) => asked || yesOrNo || (rows >= showFrom && !/\d{7,}/.test(value.replace(/[\s().-]/g, '')) && !value.includes('@')))
+                // A word on a row or two is about one person, whoever asked for the column: a fund named for someone's need, a reason that is a note about them.
+                .filter(([value, rows]) => yesOrNo || (rows >= showFrom && (asked || (!/\d{7,}/.test(value.replace(/[\s().-]/g, '')) && !value.includes('@')))))
                 .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
                 .slice(0, asked ? 500 : LIST_MOST);
             const rows = listed.reduce((total, [, count]) => total + count, 0);
 
-            if (listed.length > 0) {
+            if (listed.length > 0 || asked) {
                 column.list = listed.map(([value, count]) => ({ value, rows: count }));
                 column.list_others = { values: this.#counts.size - listed.length, rows: this.#filled - rows };
             }

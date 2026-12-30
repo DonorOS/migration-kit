@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -28,6 +28,11 @@ test('a migration from first file to report, with approval a person\'s to give',
 
     assert.equal(kit(home, 'init', 'move').code, 0);
     assert.ok(existsSync(join(desk, 'AGENTS.md')));
+
+    // The records are for the person's own account. Windows keeps its own permissions.
+    if (process.platform !== 'win32') {
+        assert.equal(statSync(records).mode & 0o077, 0);
+    }
     assert.deepEqual(JSON.parse(readFileSync(join(desk, 'kit.json'), 'utf8')), { kit: 1, records: '../move-records' });
     assert.match(kit(home, 'init', 'move').err, /already a desk/);
     assert.match(kit(desk, 'profile').err, /There are no files/);

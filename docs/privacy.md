@@ -13,7 +13,7 @@ Short answer: nothing, unless you send it. The kit opens no network connection, 
 
 The kit keeps donors' details and everything else apart.
 
-- **The records folder** holds the files you exported, the files written for DonorOS, and the rows set aside. These hold names, addresses, and giving.
+- **The records folder** holds the files you exported, the files written for DonorOS, and the rows set aside. These hold names, addresses, and giving. On macOS and Linux the kit makes it so that only your own account on the computer can open it.
 - **The desk** holds the profile, the mapping, the decisions, the trial run, and the report. None of them holds a row of your files.
 
 ## What a profile holds
@@ -34,9 +34,9 @@ It does not give a name, an email address, a phone number, a street, a note, or 
 
 - A list word that is a person's name, such as a fund named for a donor.
 - A header that says more than it should.
-- A count of one. "1 row with type Board Member" is about one person, even without a name. Words on fewer than three rows are held back for this reason, and `--show-from` raises that number.
+- A count of one. "1 row with type Board Member" is about one person, even without a name. Words on fewer than three rows are held back for this reason, and `--show-from` raises that number. In a file with a row for each gift, a word on three rows may still be about one donor: raise the number for such a file.
 
-`donoros-migrate profile --show "Header"` shows the words of a column the profile would hide. The profile marks each column shown this way. Card, bank, and government-ID columns are never shown.
+`donoros-migrate profile --show "Header"` shows the words of a column the profile would hide. The profile marks each column shown this way. A word on fewer than three rows is held back there too, and counted: a fund named for one person's need, or a reason that is a note about someone, is such a word. Card, bank, and government-ID columns are never shown.
 
 ## Three ways to work
 

@@ -112,13 +112,13 @@ A row that meets no variant is not taken up by the output.
 
 ### Records gathered from another kind's rows
 
-A file of gifts often holds the only list of funds or campaigns. `distinct` gathers them:
+A file of gifts often holds the only list of funds or campaigns, and sometimes the only list of donors, each donor's details repeated on every gift. `distinct` gathers them:
 
 ```json
 { "kind": "campaigns", "from": "gifts", "distinct": ["name"], "fields": { "name": "Appeal" } }
 ```
 
-A row whose every mapped value is blank writes nothing. Values are compared as DonorOS compares names: without their case or extra spaces.
+A row whose every mapped value is blank writes nothing. Values are compared as DonorOS compares names: without their case or extra spaces, and with their punctuation, so `GEN_01` and `GEN01` are two. An ID is compared exactly, as DonorOS finds a record by one. When rows gathered into one record disagree, the first row's values are written, and the trial run says how many disagreed and in which fields.
 
 ## Expressions
 
@@ -180,7 +180,7 @@ This finds the row of the input `people` whose `Name` is this row's `Donor`, and
 
 | Form | Holds when |
 | --- | --- |
-| `{ "col": "Type", "is": "Pledge" }` | The cell is that value, compared without case. |
+| `{ "col": "Type", "is": "Pledge" }` | The cell is that value, compared without case or extra spaces. Punctuation counts: `A_B` is not `AB`. |
 | `{ "col": "Type", "in": ["Pledge", "Grant"] }` | The cell is one of them. |
 | `{ "col": "Date", "blank": true }` | The cell is empty. `false` for a cell that is filled. |
 | `{ "col": "Donor", "matches": " (&|and) ", "flags": "i" }` | A regular expression finds a match. |
@@ -251,7 +251,7 @@ It ends with status 0 when the manifest could be read, whatever it found, and wi
 
 Details that are easy to miss:
 
-- A row left out by a rule is left out of every output, a `distinct` one included. A row that two rules would leave out is counted under the first.
+- A row left out by a rule is left out of every output, a `distinct` one included. So a donor whose every row is left out, in a file with a row for each gift, is not written. A row that two rules would leave out is counted under the first.
 - A fixed date, such as `{ "value": "31/12/2024" }`, is read in the order `settings.date_order` gives, as a date in a column is.
 - In `each`, a later record starts from the output's `fields`. A field it does not name keeps the output's expression: give it `{ "value": "" }` to leave it blank.
 - A refund is checked against the gifts being written: one whose gift is missing or set aside is set aside with it.

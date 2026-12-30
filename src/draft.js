@@ -35,9 +35,6 @@ export function draftManifest(profile, paths) {
             continue;
         }
 
-        /** @type {Record<string, string>} */
-        const fields = {};
-
         // Every column of dates says which way round the file writes them, whether or not its header was recognized.
         for (const column of file.columns) {
             dayFirst += column.dates?.day_must_be_first ?? 0;
@@ -45,66 +42,80 @@ export function draftManifest(profile, paths) {
             hasDates ||= column.dates !== undefined;
         }
 
-        for (const column of file.columns) {
-            const field = column.suggests[likely.kind];
+        // A file with a row for each gift often carries its donor's details on every row: the donor's ID is then on many rows, and the donors are gathered from them.
+        const donorId = file.columns.find((column) => column.suggests.constituents === 'legacy_id');
+        const both = ['constituents', 'gifts'].every((kind) => file.likely.some((candidate) => candidate.kind === kind && candidate.complete)) && donorId !== undefined && !donorId.unique && donorId.distinct < file.rows;
 
-            if (field === undefined || neverCarried(column.header) !== null) {
-                continue;
-            }
+        for (const kind of both ? /** @type {const} */ (['constituents', 'gifts']) : [likely.kind]) {
+            /** @type {Record<string, string>} */
+            const fields = {};
 
-            fields[field] = column.header;
+            for (const column of file.columns) {
+                const field = column.suggests[kind];
 
-            if (fieldType(likely.kind, field) === 'date' && column.dates) {
-                hasDates = true;
-            }
+                if (field === undefined || neverCarried(column.header) !== null) {
+                    continue;
+                }
 
-            if (field === 'amount' && column.amounts) {
-                inputs[name].amount = column.header;
-                Object.keys(column.amounts.currencies ?? {}).forEach((code) => currencies.add(code));
+                // The gifts of such a file name their donor by ID, and need no name to find them by.
+                if (both && kind === 'gifts' && ['first_name', 'last_name', 'email'].includes(field)) {
+                    continue;
+                }
 
-                if (column.amounts.negative > 0 && !file.columns.some((other) => other.suggests.gifts === 'refund_of_legacy_gift_id')) {
+                fields[field] = column.header;
+
+                if (fieldType(kind, field) === 'date' && column.dates) {
+                    hasDates = true;
+                }
+
+                if (field === 'amount' && column.amounts) {
+                    inputs[name].amount = column.header;
+                    Object.keys(column.amounts.currencies ?? {}).forEach((code) => currencies.add(code));
+
+                    if (column.amounts.negative > 0 && !file.columns.some((other) => other.suggests.gifts === 'refund_of_legacy_gift_id')) {
+                        decisions.push({
+                            id: `negative-amounts-${name}`,
+                            question: `${column.amounts.negative} rows of ${file.name} have a negative amount, and no header was recognized as naming the gift each one refunds. What are they?`,
+                            evidence: `"${column.header}" holds ${column.amounts.negative} negative amounts among ${column.filled}.`,
+                            options: [
+                                { key: 'refunds', label: 'Refunds. Another column, or the person who kept the file, can say which gift each refunds.' },
+                                { key: 'corrections', label: 'Corrections to earlier entries. Leave them out, and bring each gift in at its corrected amount.' },
+                                { key: 'leave-out', label: 'Leave them out, and list them for a person to enter by hand.' },
+                            ],
+                            choice: null,
+                        });
+                    }
+                }
+
+                if ((column.signals.two_people ?? 0) > 0 && (field === 'first_name' || field === 'full_name')) {
                     decisions.push({
-                        id: `negative-amounts-${name}`,
-                        question: `${column.amounts.negative} rows of ${file.name} have a negative amount, and no header was recognized as naming the gift each one refunds. What are they?`,
-                        evidence: `"${column.header}" holds ${column.amounts.negative} negative amounts among ${column.filled}.`,
+                        id: `two-people-${name}`,
+                        question: `${column.signals.two_people} rows of ${file.name} seem to name two people in one record, such as a couple. What becomes of them?`,
+                        evidence: `"${column.header}" holds " and " or " & " on ${column.signals.two_people} rows. DonorOS keeps one person to a record.`,
                         options: [
-                            { key: 'refunds', label: 'Refunds. Another column, or the person who kept the file, can say which gift each refunds.' },
-                            { key: 'corrections', label: 'Corrections to earlier entries. Leave them out, and bring each gift in at its corrected amount.' },
-                            { key: 'leave-out', label: 'Leave them out, and list them for a person to enter by hand.' },
+                            { key: 'split', label: 'Two people in one household, each with a record. The second has no ID of their own in the file, so one is made for them.' },
+                            { key: 'set-aside', label: 'Set them aside, to be split by hand in a spreadsheet.' },
                         ],
                         choice: null,
                     });
                 }
             }
 
-            if ((column.signals.two_people ?? 0) > 0 && (field === 'first_name' || field === 'full_name')) {
+            if (!(LEGACY_ID[kind] in fields) && ['constituents', 'gifts', 'notes'].includes(kind)) {
                 decisions.push({
-                    id: `two-people-${name}`,
-                    question: `${column.signals.two_people} rows of ${file.name} seem to name two people in one record, such as a couple. What becomes of them?`,
-                    evidence: `"${column.header}" holds " and " or " & " on ${column.signals.two_people} rows. DonorOS keeps one person to a record.`,
+                    id: both ? `no-ids-${name}-${kind}` : `no-ids-${name}`,
+                    question: `${file.name} has no column of IDs. An ID is what lets an import be run twice without bringing a record in twice. What should each record's ID be made from?`,
+                    evidence: 'No header of the file is one DonorOS takes for a legacy ID. A column may still hold one under another name: look for a column where each row has a value of its own.',
                     options: [
-                        { key: 'split', label: 'Two people in one household, each with a record. The second has no ID of their own in the file, so one is made for them.' },
-                        { key: 'set-aside', label: 'Set them aside, to be split by hand in a spreadsheet.' },
+                        { key: 'derive', label: 'From the row\'s own values, so that the same values always make the same ID.' },
+                        { key: 'add-column', label: 'I will add an ID column to the file and profile it again.' },
                     ],
                     choice: null,
                 });
             }
-        }
 
-        if (!(LEGACY_ID[likely.kind] in fields) && ['constituents', 'gifts', 'notes'].includes(likely.kind)) {
-            decisions.push({
-                id: `no-ids-${name}`,
-                question: `${file.name} has no column of IDs. An ID is what lets an import be run twice without bringing a record in twice. What should each record's ID be made from?`,
-                evidence: 'No header of the file is one DonorOS takes for a legacy ID. A column may still hold one under another name: look for a column where each row has a value of its own.',
-                options: [
-                    { key: 'derive', label: 'From the row\'s own values, so that the same values always make the same ID.' },
-                    { key: 'add-column', label: 'I will add an ID column to the file and profile it again.' },
-                ],
-                choice: null,
-            });
+            outputs.push(both && kind === 'constituents' ? { kind, from: name, distinct: ['legacy_id'], fields } : { kind, from: name, fields });
         }
-
-        outputs.push({ kind: likely.kind, from: name, fields });
     }
 
     // The amounts name their currency when they carry its code or a sign only it has. Otherwise it is the dollar until someone says.

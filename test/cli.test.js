@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -160,7 +160,8 @@ test('the rule that keeps an AI out of the records names the folder as each syst
 });
 
 test('a desk that was moved says that the rules no longer name its records', (t) => {
-    const home = mkdtempSync(join(tmpdir(), 'kit-'));
+    // The kit names a folder by where it really is, which on macOS is not the name the temporary folder is reached by.
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'kit-')));
     t.after(() => rmSync(home, { recursive: true }));
     kit(home, 'init', 'move');
 
